@@ -1,6 +1,5 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { defaultEvents } from "@c3/config";
 import { AudienceSection } from "./AudienceSection";
 import { ClosingPanel } from "./ClosingPanel";
 import { DatosSection } from "./DatosSection";
