@@ -12,10 +12,6 @@
   .c3-home-grid--3 {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-
-  .c3-home-grid--4 {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
 }
 
 .c3-home-card {
@@ -169,8 +165,6 @@
 .c3-home-link--claro {
   color: var(--c3-texto-inverso);
 }
-
-
 
 /* «Primera vez en C3»: bloque destacado tras las audiencias. Texto y rutas actuales; el violeta marca la acción. */
 .c3-primera {

@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from "react";
 
 /** Botones del DS (ACTUALIZACION-DS §7.5): primario, contorno, blanco y oscuro. */
-export type ButtonVariant = "primario" | "contorno" | "blanco" | "dark";
+export type ButtonVariant = "primario" | "contorno" | "blanco";
 
 type SharedProps = {
   variant?: ButtonVariant;
