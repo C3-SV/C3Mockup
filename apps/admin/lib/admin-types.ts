@@ -7,6 +7,8 @@ import type {
   EventStatus,
   ExperienceKind,
   LineKey,
+  Role,
+  UserStatus,
 } from "@c3/config";
 
 /** Logística de la ficha (H9) como texto de formulario; buildPagePayload la convierte al contrato. Vacío = no enviar. */
@@ -28,11 +30,30 @@ export type EventLogisticsDraft = {
   agendaStatus: EventAgendaStatus | "";
 };
 
+/** Identidad de /api/session y /api/me. El rol decide a qué pantallas llega: solo `admin` entra al panel. */
 export type AdminSession = {
   email: string;
   name: string;
   picture?: string;
+  role: Role;
+  /** Miembro vinculado a la cuenta; null mientras no tenga tarjeta. */
+  memberId: string | null;
 };
+
+/** Usuario tal como lo devuelve /api/users (sin UID). `id` es el correo normalizado. */
+export type AdminUser = {
+  id: string;
+  email: string;
+  displayName: string;
+  role: Role;
+  status: UserStatus;
+  linked: boolean;
+  memberId: string | null;
+  roleUpdatedAt: string | null;
+};
+
+export type AdminUserCreateInput = { email: string; role: Role; displayName?: string };
+export type AdminUserUpdateInput = { role?: Role; status?: UserStatus; displayName?: string };
 
 export type AdminFeedbackKind = "idle" | "success" | "warning" | "error";
 

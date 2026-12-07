@@ -1,4 +1,10 @@
 import type { AdminEventRecord, EventPageErrors } from "@c3/config";
+import type {
+  AdminSession,
+  AdminUser,
+  AdminUserCreateInput,
+  AdminUserUpdateInput,
+} from "./admin-types";
 
 type ApiResponse<T> = {
   ok: boolean;
@@ -95,10 +101,30 @@ export async function fetchAdminApi<T>(
 }
 
 export async function fetchAdminSession(token: string) {
-  return fetchAdminApi<{ ok: true; user: { email: string; name: string; picture?: string } }>(
-    "/api/session",
-    token,
-  );
+  return fetchAdminApi<{ ok: true; user: AdminSession }>("/api/session", token);
+}
+
+/** Identidad del llamante (cualquier rol). La usa /mi-perfil. */
+export async function fetchMe(token: string) {
+  return fetchAdminApi<{ ok: true; user: AdminSession }>("/api/me", token);
+}
+
+export async function fetchAdminUsers(token: string) {
+  return fetchAdminApi<{ ok: true; users: AdminUser[] }>("/api/users", token);
+}
+
+export async function createAdminUser(token: string, payload: AdminUserCreateInput) {
+  return fetchAdminApi<{ ok: true; user: AdminUser }>("/api/users", token, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function updateAdminUser(token: string, userId: string, payload: AdminUserUpdateInput) {
+  return fetchAdminApi<{ ok: true; user: AdminUser }>(`/api/users/${encodeURIComponent(userId)}`, token, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
 }
 
 export async function fetchAdminEvents(token: string) {

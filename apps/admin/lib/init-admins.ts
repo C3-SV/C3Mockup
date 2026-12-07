@@ -12,7 +12,7 @@ import type { StoredUser, UserStore } from "./users-repository";
 const USERS_COLLECTION = "users";
 const NON_PRODUCTION_MARKERS = ["dev", "test", "staging", "local"];
 
-export type InitAction = { email: string; kind: "create" | "promote" | "skip"; reason: string };
+export type InitAction = { email: string; kind: "create" | "skip"; reason: string };
 export type InitConflict = { email: string; reason: string };
 export type AdminInitPlan = {
   actions: InitAction[];
