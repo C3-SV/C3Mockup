@@ -244,7 +244,7 @@ describe("rutas", () => {
       ok: true,
       footer: expect.objectContaining({ imageUrl: null }),
       user: { email: "ana@c3.com.sv", name: "Ana", picture: "", role: "member", memberId: ana.id },
-      member: { fullName: "Ana Perez", position: "Ingeniera", department: "Compite", membershipStatus: "active" },
+      member: { fullName: "Ana Perez", position: "Ingeniera", department: "Compite", membershipStatus: "active", networking: { messagesEnabled: false, emailNotificationsEnabled: false } },
       card: {
         slug: "ana-perez",
         published: true,

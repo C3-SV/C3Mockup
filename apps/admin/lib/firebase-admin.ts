@@ -26,6 +26,7 @@ import {
   getOwnMemberProfile,
   listMembers,
   updateMember,
+  updateOwnNetworkingPreferences,
 } from "./members-repository";
 import {
   createUser,
@@ -269,6 +270,11 @@ function getAdminMediaStore(): MediaStore {
 /** Edita la tarjeta propia (PATCH /api/me). El memberId viene del token verificado, nunca del cuerpo. */
 export async function updateAdminOwnCard(memberId: string | null, input: unknown) {
   return toOwnProfileView(await updateOwnCard(profileStore(), memberId, input));
+}
+
+/** Actualiza las preferencias privadas de networking del usuario y miembro verificados. */
+export async function updateAdminOwnNetworking(memberId: string | null, input: unknown) {
+  return updateOwnNetworkingPreferences(getAdminFirestore(), memberId, input);
 }
 
 /** Sube la foto de un miembro (la propia o la que sube un administrador). Devuelve la URL pública. */

@@ -15,7 +15,7 @@ import {
   type MembershipStatus,
 } from "@c3/config";
 import { lineLabels } from "@/lib/admin-analytics";
-import { membershipLabels, publicMemberUrl, linkRowError, toMemberDraft } from "@/lib/admin-members";
+import { membershipLabels, publicMemberUrl, cardEntryRowError, toMemberDraft } from "@/lib/admin-members";
 import type { AdminMemberDetail, MemberDraft } from "@/lib/admin-types";
 import { CardLinksEditor } from "./card-links-editor";
 import { ConfirmDialog, FormSection } from "./admin-primitives";
@@ -94,7 +94,7 @@ export function MemberForm({
     setErrors(nextErrors);
     setShowLinkErrors(true);
 
-    if (Object.keys(nextErrors).length > 0 || draft.links.some((row) => linkRowError(row) !== null)) {
+    if (Object.keys(nextErrors).length > 0 || draft.links.some((row) => cardEntryRowError(row) !== null)) {
       setAlert("Revisa los campos marcados antes de guardar.");
       return;
     }

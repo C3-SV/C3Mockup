@@ -20,30 +20,33 @@ const pages = [
   {
     path: "/privacidad",
     title: "Privacidad",
+    version: "0.3",
     Page: PrivacyPage,
     metadata: privacyMetadata,
   },
   {
     path: "/terminos",
     title: "Términos de uso del sitio",
+    version: "0.2",
     Page: TermsPage,
     metadata: termsMetadata,
   },
   {
     path: "/codigo-de-conducta",
     title: "Convivencia en actividades y espacios de C3",
+    version: "0.2",
     Page: ConductPage,
     metadata: conductMetadata,
   },
 ];
 
 describe("rutas legales", () => {
-  it.each(pages)("$path tiene canonical propio, h1 y versión del texto base", ({ path, title, Page, metadata }) => {
+  it.each(pages)("$path tiene canonical propio, h1 y versión del texto base", ({ path, title, version, Page, metadata }) => {
     expect(metadata.alternates?.canonical).toBe(siteConfig.domain + path);
 
     const { unmount } = render(createElement(Page));
     expect(screen.getByRole("heading", { level: 1, name: title })).toBeInTheDocument();
-    expect(screen.getByText("Versión 0.2")).toBeInTheDocument();
+    expect(screen.getByText(`Versión ${version}`)).toBeInTheDocument();
     unmount();
   });
 

@@ -1,7 +1,7 @@
 import sharp from "sharp";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/event-page-repository";
-import { createMember, updateMember } from "@/lib/members-repository";
+import { createMember, getOwnMemberProfile, updateMember, updateOwnNetworkingPreferences } from "@/lib/members-repository";
 import { removeAvatar, updateOwnCard, uploadAvatar } from "@/lib/members-profile";
 import { type Data, FakeFirestore } from "./helpers/fake-firestore";
 import { FakeMediaStore } from "./helpers/fake-media-store";
@@ -43,6 +43,39 @@ async function jpeg(width = 800, height = 600): Promise<Buffer> {
 type CardRecord = Data & { avatar?: { key: string; sizeBytes: number } | null };
 const card = (db: FakeFirestore, slug = "ana-perez") => db.read("memberCards", slug) as CardRecord;
 const stats = (db: FakeFirestore) => db.read("storageStats", "c3-media");
+
+describe("networking preferences", () => {
+  it("legacy members default to off; enabling messages enables notifications once", async () => {
+    const db = new FakeFirestore();
+    const ana = await createMember(db, ACTOR, payload());
+    const member = db.read("members", ana.id)!;
+    delete member.networking;
+    db.put("members", ana.id, member);
+
+    expect((await getOwnMemberProfile(db, ana.id))?.member.networking).toEqual({
+      messagesEnabled: false,
+      emailNotificationsEnabled: false,
+    });
+    await updateOwnNetworkingPreferences(db, ana.id, { messagesEnabled: true });
+    expect((await getOwnMemberProfile(db, ana.id))?.member.networking).toEqual({
+      messagesEnabled: true,
+      emailNotificationsEnabled: true,
+    });
+    await updateOwnNetworkingPreferences(db, ana.id, { emailNotificationsEnabled: false });
+    expect((await getOwnMemberProfile(db, ana.id))?.member.networking.emailNotificationsEnabled).toBe(false);
+  });
+
+  it("rejects unknown fields, non-booleans and inactive membership without writing", async () => {
+    const db = new FakeFirestore();
+    const ana = await createMember(db, ACTOR, payload());
+    await expect(updateOwnNetworkingPreferences(db, ana.id, { email: "private@example.com" })).rejects.toMatchObject({ status: 400 });
+    await expect(updateOwnNetworkingPreferences(db, ana.id, { messagesEnabled: "true" })).rejects.toMatchObject({ status: 400 });
+    await updateMember(db, ana.id, ACTOR, { membershipStatus: "inactive" });
+    const commits = db.commits.length;
+    await expect(updateOwnNetworkingPreferences(db, ana.id, { messagesEnabled: true })).rejects.toMatchObject({ status: 403 });
+    expect(db.commits).toHaveLength(commits);
+  });
+});
 
 /** Registro de errores: un fallo al borrar un objeto huérfano se anota aquí y no detiene la petición. */
 let logged: ReturnType<typeof vi.spyOn>;

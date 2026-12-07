@@ -17,7 +17,7 @@ vi.mock("@/lib/image-resize", async (importOriginal) => ({
   resizeAvatar: vi.fn(async () => new Blob(["webp"], { type: "image/webp" })),
 }));
 
-const MEMBER: OwnMemberView = { fullName: "Ana Ruiz", position: "Coordinadora", department: "Compite", membershipStatus: "active" };
+const MEMBER: OwnMemberView = { fullName: "Ana Ruiz", position: "Coordinadora", department: "Compite", membershipStatus: "active", networking: { messagesEnabled: false, emailNotificationsEnabled: false } };
 
 function cardFixture(overrides: Partial<OwnCardView> = {}): OwnCardView {
   return {

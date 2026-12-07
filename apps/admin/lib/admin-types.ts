@@ -1,7 +1,8 @@
 import type { ComponentType } from "react";
 import type {
   CardAppearance,
-  CardLink,
+  CardAction,
+  CardEntry,
   EventAgendaStatus,
   EventModality,
   EventPagePublication,
@@ -49,6 +50,7 @@ export type OwnMemberView = {
   position: string;
   department: string;
   membershipStatus: MembershipStatus;
+  networking: { messagesEnabled: boolean; emailNotificationsEnabled: boolean };
 };
 
 /** Tarjeta propia tal como la devuelve GET /api/me: sin clave interna de la foto y con la URL ya resuelta. */
@@ -59,7 +61,7 @@ export type OwnCardView = {
   headline: string;
   bio: string;
   avatarUrl: string | null;
-  links: CardLink[];
+  links: CardEntry[];
   appearance: CardAppearance;
 };
 
@@ -79,10 +81,13 @@ export type { StoredMemberCard as AdminMemberCard } from "./members-repository";
 export type { MemberDetail as AdminMemberDetail } from "./members-repository";
 
 /** Fila del editor de enlaces. `value` es lo que escribe el admin: un correo, un número o un enlace https. */
-export type CardLinkDraft = { id: string; type: LinkType; label: string; value: string; visible: boolean };
+export type CardLinkDraft = { id: string; kind?: "link"; type: LinkType; label: string; value: string; visible: boolean };
+export type CardActionDraft = CardAction;
+export type CardEntryDraft = CardLinkDraft | CardActionDraft;
 
 /** Enlace tal como lo recibe la API: `url` es el valor escrito; el servidor lo convierte en href (mailto:, tel:…). */
 export type CardLinkInput = { id: string; type: LinkType; label: string; url: string; visible: boolean };
+export type CardEntryInput = CardLinkInput | CardAction;
 
 /** Campos que alta y edición comparten. Sin slug, correo ni published: cada uno tiene su propia regla. */
 export type AdminMemberFields = {
@@ -93,7 +98,7 @@ export type AdminMemberFields = {
   headline: string;
   bio: string;
   avatarUrl: string;
-  links: CardLinkInput[];
+  links: CardEntryInput[];
   accent: LineKey;
 };
 
@@ -113,7 +118,7 @@ export type MemberDraft = {
   bio: string;
   avatarUrl: string;
   accent: LineKey;
-  links: CardLinkDraft[];
+  links: CardEntryDraft[];
 };
 
 export type AdminFeedbackKind = "idle" | "success" | "warning" | "error";

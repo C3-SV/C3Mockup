@@ -4,6 +4,9 @@ import { MemberCard } from "@c3/ui/directory";
 import { getPublishedCard } from "@/lib/directory";
 import { getDirectoryFooter } from "@/lib/directory-footer-settings";
 import { absoluteUrl } from "@/lib/metadata";
+import { NetworkingAction } from "@/components/directory/NetworkingAction";
+import { DirectoryShareButton } from "@/components/directory/DirectoryShareButton";
+import { isCardAction } from "@c3/config";
 
 /**
  * Tarjeta pública de un miembro (spec 2026-12-07 §5). Dinámica: despublicar surte efecto de inmediato. Nunca
@@ -75,7 +78,19 @@ export default async function DirectoryPage({ params }: DirectoryPageProps) {
   // Sin PageShell: la tarjeta es una vista propia, con su main para que el enlace de salto del layout funcione.
   return (
     <main id="contenido" className="c3-directorio">
-      <MemberCard card={card} footer={footer} logoSrc={LOGO_PIE} headerLogoSrc={LOGO_CABECERA} />
+      <MemberCard
+        card={card}
+        footer={footer}
+        logoSrc={LOGO_PIE}
+        headerLogoSrc={LOGO_CABECERA}
+        actionContents={Object.fromEntries(
+          card.links.filter(isCardAction).map((entry) => [
+            entry.action,
+            <NetworkingAction key={entry.id} action={entry.action} slug={card.slug} displayName={card.displayName} />,
+          ]),
+        )}
+        secondaryActions={<DirectoryShareButton displayName={card.displayName} url={absoluteUrl(`/directorio/${card.slug}`)} />}
+      />
     </main>
   );
 }

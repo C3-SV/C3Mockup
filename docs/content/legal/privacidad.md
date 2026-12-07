@@ -1,9 +1,9 @@
 # Privacidad · borrador base
 
-- Versión: 0.1.
-- Fecha de revisión de esta versión: 2026-11-14.
+- Versión: 0.3 propuesta.
+- Fecha de actualización propuesta: 2026-12-07.
 - Aprobador: pendiente de identificar.
-- Estado: base explicativa 0.1 publicada con autorización del responsable el 2026-11-14; validación operativa y revisión jurídica pendientes.
+- Estado: base explicativa 0.1 publicada con autorización del responsable el 2026-11-14; actualización 0.3 pendiente de aprobación, validación operativa y revisión jurídica.
 - Inventario relacionado: [inventario-tratamientos.md](inventario-tratamientos.md).
 
 > Esta página es una explicación inicial del uso de información en el sitio. Los responsables, los ajustes de proveedores, los plazos de conservación y el procedimiento de solicitudes siguen en revisión. No es asesoría legal ni una declaración de cumplimiento.
@@ -22,6 +22,14 @@ La implementación actual remite el mensaje mediante el servicio de correo trans
 
 Pendiente de confirmar: quién tiene acceso al buzón, cómo se administran las copias y respaldos, qué registros conserva Brevo en la cuenta de C3 y por cuánto tiempo. El DPA de Brevo indica que el cliente debe gestionar los plazos de retención de los datos que sube al servicio; no se ha verificado una regla concreta para C3.
 
+## Mensajes del Directorio
+
+Al enviar un mensaje desde una tarjeta del Directorio, la aplicación recibe la información de contacto que escribes, el mensaje y tu consentimiento para compartirlos con la persona vinculada a esa tarjeta. Un campo técnico ayuda a prevenir envíos automatizados. El contenido se guarda en Firebase en un espacio privado de esa persona; la aplicación no guarda la dirección de origen en el registro del mensaje y usa un resumen HMAC para controlar límites de envío.
+
+Si la persona activó los avisos por correo, Brevo recibe su dirección y envía un aviso genérico con un enlace a la bandeja privada. El correo no contiene el mensaje ni los datos de contacto de quien lo envió.
+
+El mensaje deja de mostrarse en la bandeja al cumplir 180 días. La eliminación física automática requiere habilitar la expiración en Firebase o ejecutar una purga aprobada; esa configuración de producción sigue pendiente. El plazo y el procedimiento deben verificarse antes de afirmar que todos los respaldos o copias del proveedor se eliminan en ese momento.
+
 ## Analítica del sitio
 
 El sitio incorpora Vercel Web Analytics para conocer qué páginas se visitan y orientar mejoras. Según la documentación del proveedor, sus mediciones pueden incluir fecha y hora, página y ruta, referidor, parámetros de URL filtrados, ubicación aproximada, sistema operativo, navegador y tipo de dispositivo. Vercel describe el uso de un hash derivado de la solicitud para distinguir visitas, mediciones agregadas y ausencia de cookies.
@@ -30,7 +38,7 @@ La configuración del proyecto de C3 no se ha verificado. El código revisado no
 
 ## Servicios y enlaces de terceros
 
-El formulario se entrega a Brevo; Vercel sirve el sitio y la analítica; el catálogo público de eventos puede consultarse en Firebase desde el servidor; y algunas imágenes se sirven desde Cloudinary. La documentación de cada proveedor describe sus propias prácticas, pero no confirma la cuenta, ubicación, permisos o ajustes que usa C3.
+El formulario de contacto se entrega a Brevo; los avisos genéricos del Directorio también pueden enviarse mediante Brevo. Vercel sirve el sitio y la analítica; el catálogo público de eventos y la bandeja privada del Directorio usan Firebase desde el servidor; y algunas imágenes se sirven desde Cloudinary. La documentación de cada proveedor describe sus propias prácticas, pero no confirma la cuenta, ubicación, permisos o ajustes que usa C3.
 
 El sitio también enlaza redes sociales, sitios de eventos y una comunidad de WhatsApp. Si abres uno de esos enlaces, el servicio correspondiente recibe la información técnica habitual de tu visita y aplica sus propias políticas de privacidad.
 
@@ -44,7 +52,7 @@ Queda pendiente decidir quién recibe y responde solicitudes, cómo verificará 
 
 El sitio se dirige a talento joven, pero el repositorio no confirma edades, verificación de edad ni un procedimiento de atención a personas menores. Esta versión indica que la orientación para esos casos sigue en revisión.
 
-Esta versión 0.1 fue revisada el 14 de noviembre de 2026. No afirma cumplimiento legal ni sustituye la revisión factual y jurídica correspondiente.
+La actualización propuesta 0.3 incorpora el flujo local de mensajes del Directorio, pero queda pendiente de aprobación del responsable y revisión factual y jurídica antes del despliegue. No afirma cumplimiento legal.
 
 ## Referencias internas
 

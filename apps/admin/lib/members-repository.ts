@@ -1,11 +1,13 @@
 import {
   DEFAULT_APPEARANCE,
+  DEFAULT_NETWORKING_PREFERENCES,
   isValidSlug,
   slugify,
   validateMemberInput,
   type CardAvatar,
   type LineKey,
   type MembershipStatus,
+  type NetworkingPreferences,
   type PublicMemberCard,
   type Role,
   type UserStatus,
@@ -78,6 +80,7 @@ export type StoredMember = {
   membershipStatus: MembershipStatus;
   userId: string;
   cardSlug: string;
+  networking?: NetworkingPreferences;
   createdAt: string;
   updatedAt: string;
 };
@@ -123,7 +126,13 @@ export type MemberDetail = {
 
 /** Lo que el miembro ve de su propia ficha. Sin correo, UID, rol ni memberId. */
 export type OwnMemberProfile = {
-  member: { fullName: string; position: string; department: string; membershipStatus: MembershipStatus };
+  member: {
+    fullName: string;
+    position: string;
+    department: string;
+    membershipStatus: MembershipStatus;
+    networking: NetworkingPreferences;
+  };
   card: Pick<
     StoredMemberCard,
     "slug" | "published" | "displayName" | "headline" | "bio" | "avatarUrl" | "avatar" | "links" | "appearance"
@@ -219,6 +228,7 @@ export async function createMember(db: UserStore, actorEmail: string, payload: u
       membershipStatus: member.membershipStatus,
       userId: email,
       cardSlug: slug,
+      networking: DEFAULT_NETWORKING_PREFERENCES,
       createdAt: now,
       updatedAt: now,
     };
@@ -412,6 +422,10 @@ export async function getOwnMemberProfile(
       position: member.position,
       department: member.department,
       membershipStatus: member.membershipStatus,
+      networking: {
+        messagesEnabled: member.networking?.messagesEnabled === true,
+        emailNotificationsEnabled: member.networking?.emailNotificationsEnabled === true,
+      },
     },
     card: {
       slug: card.slug,
@@ -425,4 +439,38 @@ export async function getOwnMemberProfile(
       appearance: card.appearance,
     },
   };
+}
+
+/** Preferencias del miembro autenticado. No se escribe nada en la tarjeta pública. */
+export async function updateOwnNetworkingPreferences(
+  db: UserStore,
+  memberId: string | null,
+  payload: unknown,
+): Promise<NetworkingPreferences> {
+  const input = readPayload(payload, ["messagesEnabled", "emailNotificationsEnabled"]);
+  if (Object.keys(input).length === 0) throw new ApiError(400, "Elige al menos una preferencia.");
+  for (const [key, value] of Object.entries(input)) {
+    if (typeof value !== "boolean") throw new ApiError(400, `La preferencia ${key} debe ser sí o no.`);
+  }
+
+  const ref = memberRef(db, memberId);
+  if (!ref) throw new ApiError(403, "No tienes una membresía activa para esta opción.");
+
+  return db.runTransaction(async (tx) => {
+    const member = readMember(await tx.get(ref));
+    if (!member || member.membershipStatus !== "active") {
+      throw new ApiError(403, "No tienes una membresía activa para esta opción.");
+    }
+    const current = {
+      messagesEnabled: member.networking?.messagesEnabled === true,
+      emailNotificationsEnabled: member.networking?.emailNotificationsEnabled === true,
+    };
+    const messagesEnabled = (input.messagesEnabled as boolean | undefined) ?? current.messagesEnabled;
+    const emailNotificationsEnabled =
+      (input.emailNotificationsEnabled as boolean | undefined) ??
+      (!current.messagesEnabled && messagesEnabled ? true : current.emailNotificationsEnabled);
+    const networking = { messagesEnabled, emailNotificationsEnabled };
+    tx.set(ref, { ...member, networking, updatedAt: new Date().toISOString() });
+    return networking;
+  });
 }

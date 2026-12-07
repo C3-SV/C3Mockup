@@ -1,7 +1,7 @@
-import { toPublicCard, validateLinks, type LineKey, type PublicMemberCard } from "@c3/config";
+import { toPublicCard, validateCardEntries, type LineKey, type PublicMemberCard } from "@c3/config";
 import { fetchAdminApi } from "./admin-api";
-import { toLinkDraft, toLinkInput } from "./admin-members";
-import type { CardLinkDraft, CardLinkInput, OwnCardView, OwnMemberView } from "./admin-types";
+import { toCardEntryDraft, toCardEntryInput } from "./admin-members";
+import type { CardEntryDraft, CardEntryInput, OwnCardView, OwnMemberView } from "./admin-types";
 
 /**
  * Edición propia de la tarjeta (/mi-perfil). Solo lleva lo que el dueño puede cambiar: nombre de presentación,
@@ -12,11 +12,11 @@ export type OwnCardDraft = {
   headline: string;
   bio: string;
   accent: LineKey;
-  links: CardLinkDraft[];
+  links: CardEntryDraft[];
 };
 
 /** Cuerpo de PATCH /api/me: exactamente los campos de OWNER_EDITABLE_FIELDS. */
-export type OwnCardPayload = Omit<OwnCardDraft, "links"> & { links: CardLinkInput[] };
+export type OwnCardPayload = Omit<OwnCardDraft, "links"> & { links: CardEntryInput[] };
 
 export function toOwnDraft(card: OwnCardView): OwnCardDraft {
   return {
@@ -24,7 +24,7 @@ export function toOwnDraft(card: OwnCardView): OwnCardDraft {
     headline: card.headline,
     bio: card.bio,
     accent: card.appearance.accent,
-    links: card.links.map(toLinkDraft),
+    links: card.links.map(toCardEntryDraft),
   };
 }
 
@@ -34,7 +34,7 @@ export function toOwnPayload(draft: OwnCardDraft): OwnCardPayload {
     headline: draft.headline.trim(),
     bio: draft.bio.trim(),
     accent: draft.accent,
-    links: draft.links.map(toLinkInput),
+    links: draft.links.map(toCardEntryInput),
   };
 }
 
@@ -53,8 +53,8 @@ export function toPreviewCard(
   base: { slug: string; avatarUrl: string | null },
 ): PublicMemberCard {
   const links = draft.links.flatMap((row) => {
-    const result = validateLinks([toLinkInput(row)]);
-    return result.ok ? result.links : [];
+    const result = validateCardEntries([toCardEntryInput(row)]);
+    return result.ok ? result.entries : [];
   });
 
   return toPublicCard({

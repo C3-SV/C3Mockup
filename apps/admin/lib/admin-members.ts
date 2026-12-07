@@ -1,4 +1,4 @@
-import { DEFAULT_APPEARANCE, validateLinks, type CardLink, type LinkType, type MembershipStatus } from "@c3/config";
+import { DEFAULT_APPEARANCE, isCardAction, validateLinks, type CardEntry, type CardLink, type LinkType, type MembershipStatus } from "@c3/config";
 import { fetchAdminApi } from "./admin-api";
 import type {
   AdminMemberCreateInput,
@@ -8,6 +8,8 @@ import type {
   AdminMemberUpdateInput,
   CardLinkDraft,
   CardLinkInput,
+  CardEntryDraft,
+  CardEntryInput,
   MemberDraft,
 } from "./admin-types";
 import { normalizeSearchText } from "./utils";
@@ -64,9 +66,21 @@ export function toLinkInput(row: CardLinkDraft): CardLinkInput {
   return { id: row.id, type: row.type, label: row.label, url: row.value, visible: row.visible };
 }
 
+export function toCardEntryDraft(entry: CardEntry): CardEntryDraft {
+  return isCardAction(entry) ? { ...entry } : toLinkDraft(entry);
+}
+
+export function toCardEntryInput(row: CardEntryDraft): CardEntryInput {
+  return row.kind === "action" ? { ...row } : toLinkInput(row);
+}
+
 /** Error de una fila con las mismas reglas que el servidor (validateLinks). Null = fila válida. */
 export function linkRowError(row: CardLinkDraft): string | null {
   return validateLinks([toLinkInput(row)]).ok ? null : LINK_ROW_ERROR;
+}
+
+export function cardEntryRowError(row: CardEntryDraft): string | null {
+  return row.kind === "action" ? null : linkRowError(row);
 }
 
 export function toMemberDraft(member: AdminMemberDetail | null): MemberDraft {
@@ -81,7 +95,7 @@ export function toMemberDraft(member: AdminMemberDetail | null): MemberDraft {
     bio: member?.card.bio ?? "",
     avatarUrl: member?.card.avatarUrl ?? "",
     accent: member?.card.appearance.accent ?? DEFAULT_APPEARANCE.accent,
-    links: member?.card.links.map(toLinkDraft) ?? [],
+    links: member?.card.links.map(toCardEntryDraft) ?? [],
   };
 }
 
@@ -94,7 +108,7 @@ function toFields(draft: MemberDraft): AdminMemberFields {
     headline: draft.headline.trim(),
     bio: draft.bio.trim(),
     avatarUrl: draft.avatarUrl.trim(),
-    links: draft.links.map(toLinkInput),
+    links: draft.links.map(toCardEntryInput),
     accent: draft.accent,
   };
 }

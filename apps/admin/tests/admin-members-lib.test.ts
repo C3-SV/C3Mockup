@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validateLinks, type CardLink } from "@c3/config";
+import { isCardAction, validateLinks, type CardLink } from "@c3/config";
 import {
   filterMembers,
   linkRowError,
@@ -63,17 +63,17 @@ const draft: MemberDraft = {
 
 describe("enlaces guardados y filas del editor", () => {
   it("quita el prefijo de mailto:, tel: y wa.me para que el campo muestre lo que escribió el admin", () => {
-    const values = ana.card.links.map((link) => toLinkDraft(link).value);
+    const values = ana.card.links.filter((link): link is CardLink => !isCardAction(link)).map((link) => toLinkDraft(link).value);
     expect(values).toEqual(["ana@c3.com.sv", "+50370000000", "50370000000", "https://ana.example.org/"]);
   });
 
   it("una fila guardada vuelve a validarse y a guardarse sin errores (ida y vuelta)", () => {
-    const rows = ana.card.links.map(toLinkDraft);
+    const rows = ana.card.links.filter((link): link is CardLink => !isCardAction(link)).map(toLinkDraft);
     expect(rows.map(linkRowError)).toEqual([null, null, null, null]);
     const result = validateLinks(rows.map(toLinkInput));
     expect(result.ok).toBe(true);
     if (result.ok) {
-      expect(result.links.map((link: CardLink) => link.url)).toEqual(ana.card.links.map((link) => link.url));
+      expect(result.links.map((link: CardLink) => link.url)).toEqual(ana.card.links.filter((link): link is CardLink => !isCardAction(link)).map((link) => link.url));
     }
   });
 

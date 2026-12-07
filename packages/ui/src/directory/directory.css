@@ -181,6 +181,134 @@
   flex: none;
 }
 
+.c3-directorio__mensaje {
+  width: 100%;
+}
+
+.c3-directorio__mensaje > summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.c3-directorio__mensaje > summary::-webkit-details-marker {
+  display: none;
+}
+
+.c3-directorio__mensaje-form {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 16px;
+  border: 1px solid var(--c3-borde-fuerte);
+  border-radius: var(--c3-radius-md);
+  background: var(--c3-superficie);
+  color: var(--c3-texto);
+  text-align: left;
+}
+
+.c3-directorio__mensaje-form p {
+  margin: 0;
+}
+
+.c3-directorio__mensaje-form label {
+  font-family: var(--c3-font-titulo);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.c3-directorio__mensaje-form textarea {
+  width: 100%;
+  min-height: 84px;
+  padding: 10px 12px;
+  border: 1px solid var(--c3-borde-fuerte);
+  border-radius: var(--c3-radius-sm);
+  background: var(--c3-superficie);
+  color: var(--c3-texto);
+  font: inherit;
+  resize: vertical;
+}
+
+.c3-directorio__consentimiento {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-family: var(--c3-font-texto) !important;
+  font-weight: 400 !important;
+}
+
+.c3-directorio__consentimiento input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  accent-color: var(--c3-accion);
+}
+
+.c3-directorio__privacidad {
+  color: var(--c3-texto-suave);
+  font-size: 13px;
+}
+
+.c3-directorio__privacidad a {
+  color: var(--c3-enlace);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.c3-directorio__enviar-mensaje,
+.c3-directorio__compartir {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid var(--c3-accion);
+  border-radius: var(--c3-radius-md);
+  color: var(--c3-accion);
+  background: var(--c3-superficie);
+  font: 600 15px/1.3 var(--c3-font-texto);
+  cursor: pointer;
+}
+
+.c3-directorio__enviar-mensaje {
+  color: var(--c3-texto-inverso);
+  background: var(--c3-accion);
+}
+
+.c3-directorio__enviar-mensaje:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.c3-directorio__compartir:hover {
+  background: var(--c3-superficie-sutil);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.c3-directorio__acciones-secundarias {
+  display: flex;
+  justify-content: center;
+  padding: 12px 20px 0;
+}
+
+.c3-directorio__share-status {
+  display: block;
+  margin-top: 6px;
+  color: var(--c3-texto-suave);
+  font-size: 14px;
+  text-align: center;
+}
+
+.c3-directorio__honeypot {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .c3-directorio__pie {
   display: flex;
   flex-direction: column;

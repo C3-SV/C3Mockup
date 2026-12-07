@@ -12,7 +12,7 @@ const data = vi.hoisted(() => ({
 
 vi.mock("@/components/admin-provider", () => ({ useAdminData: () => data }));
 
-const MEMBER = { fullName: "Ana Ruiz", position: "Coordinadora", department: "Compite", membershipStatus: "active" };
+const MEMBER = { fullName: "Ana Ruiz", position: "Coordinadora", department: "Compite", membershipStatus: "active", networking: { messagesEnabled: false, emailNotificationsEnabled: false } };
 const CARD = {
   slug: "ana-ruiz",
   published: true,

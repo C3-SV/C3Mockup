@@ -16,7 +16,7 @@ import {
   uploadOwnAvatar,
   type OwnCardDraft,
 } from "@/lib/admin-me";
-import { linkRowError } from "@/lib/admin-members";
+import { cardEntryRowError } from "@/lib/admin-members";
 import type { OwnCardView, OwnMemberView } from "@/lib/admin-types";
 import { useAdminData } from "./admin-provider";
 import { AvatarUploader } from "./avatar-uploader";
@@ -107,7 +107,7 @@ export function MemberProfileEditor({
 
   async function save() {
     setShowLinkErrors(true);
-    if (draft.links.some((row) => linkRowError(row) !== null)) {
+    if (draft.links.some((row) => cardEntryRowError(row) !== null)) {
       setStatus({ kind: "error", text: "Revisa los enlaces marcados. No se guardó nada." });
       return;
     }

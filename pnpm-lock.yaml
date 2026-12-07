@@ -23,6 +23,9 @@ importers:
       '@c3/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      '@nuintun/qrcode':
+        specifier: ^5.1.0
+        version: 5.1.0
       firebase:
         specifier: ^12.0.0
         version: 12.14.0
@@ -1106,6 +1109,9 @@ packages:
   '@nolyfill/is-core-module@1.0.39':
     resolution: {integrity: sha512-nn5ozdjYQpUCZlWGuxcJY/KpxkWQs4DcbMCmKojjyrYDEAGy4Ce19NN4v5MduafTwJlbKc99UA8YhSVqq9yPZA==}
     engines: {node: '>=12.4.0'}
+
+  '@nuintun/qrcode@5.1.0':
+    resolution: {integrity: sha512-81U6XzUEUEjzGsUFndW0Kcf36wvMfmdN1mA6uaI/HpYTYwKnNovrBEAJ6KgTxijhEIkFrCTUrKCf2PpaXZWD8g==}
 
   '@opentelemetry/api@1.9.1':
     resolution: {integrity: sha512-gLyJlPHPZYdAk1JENA9LeHejZe1Ti77/pTeFm/nMXmQH/HFZlcS/O2XJB+L8fkbrNSqhdtlvjBVjxwUYanNH5Q==}
@@ -3479,6 +3485,9 @@ packages:
   tslib@2.8.1:
     resolution: {integrity: sha512-oJFu94HQb+KVduSUQL7wnpmqnfmLsOA/nAh6b6EH0wCEoK0/mPeXU6c3wKDV83MkOuHPRHtSXKKU99IBazS/2w==}
 
+  tslib@2.9.1:
+    resolution: {integrity: sha512-a4Ux9VKuIMHsOS7ENbEq6hK2ZGYIT27Rtl0E4eD9KqwxhKiQeMZE/9xb3IdYwWaSOyIBQLExhQgXDTYoiCxnWA==}
+
   tsx@4.22.3:
     resolution: {integrity: sha512-mdoNxBC/cSQObGGVQ5Bpn5i+yv7j68gk3Nfm3wFjcJg3Z0Mix9jzAFfP12prmm5eVGmDKtp0yyArrs0Q+8gZHg==}
     engines: {node: '>=18.0.0'}
@@ -4759,6 +4768,10 @@ snapshots:
       fastq: 1.20.1
 
   '@nolyfill/is-core-module@1.0.39': {}
+
+  '@nuintun/qrcode@5.1.0':
+    dependencies:
+      tslib: 2.9.1
 
   '@opentelemetry/api@1.9.1':
     optional: true
@@ -7414,6 +7427,8 @@ snapshots:
       strip-bom: 3.0.0
 
   tslib@2.8.1: {}
+
+  tslib@2.9.1: {}
 
   tsx@4.22.3:
     dependencies:

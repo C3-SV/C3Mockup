@@ -10,6 +10,7 @@ import { roleLabels } from "@/lib/admin-users";
 import { useAdminData } from "./admin-provider";
 import { EmptyState, ErrorState, LoadingSkeleton } from "./admin-primitives";
 import { MemberProfileEditor } from "./member-profile-editor";
+import { MemberNetworkingTools } from "./member-networking-tools";
 
 function initialsOf(user: AdminSession) {
   const source = user.name || user.email;
@@ -152,7 +153,10 @@ export function MemberProfilePage() {
             </Card>
 
             {member && card ? (
-              <MemberProfileEditor member={member} card={card} footer={footer} onDirtyChange={setDirty} />
+              <>
+                <MemberNetworkingTools member={member} slug={card.slug} />
+                <MemberProfileEditor member={member} card={card} footer={footer} onDirtyChange={setDirty} />
+              </>
             ) : (
               <EmptyState
                 title="Aún no tienes una tarjeta"

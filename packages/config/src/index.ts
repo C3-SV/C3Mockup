@@ -1,5 +1,6 @@
 export * from "./admin-event";
 export * from "./directory";
+export * from "./vcard";
 export * from "./directory-footer";
 export * from "./event-page";
 export * from "./event-time";

@@ -3,11 +3,26 @@ import { lineKeys, type LineKey } from "./events";
 
 // Límites del directorio: los validadores y la UI usan estos mismos valores.
 export const MAX_LINKS = 12;
+export const MAX_CARD_ENTRIES = MAX_LINKS + 2;
 export const MAX_LABEL = 40;
 export const MAX_URL = 500;
 export const MAX_HEADLINE = 120;
 export const MAX_BIO = 600;
 export const MAX_NAME = 80;
+export const MAX_CONNECTION_CONTACT = 300;
+export const MAX_CONNECTION_MESSAGE = 500;
+export const CONNECTION_CONSENT_VERSION = "2026-12-07-v1";
+
+export const NETWORKING_LIMITS = {
+  originWindowMs: 10 * 60 * 1000,
+  messagesPerOriginAndCard: 3,
+  messagesPerCardPerDay: 20,
+  messagesPerDirectoryPerDay: 100,
+  notificationsPerRecipientPerDay: 5,
+  notificationsPerDirectoryPerDay: 50,
+  retentionDays: 180,
+  pageSize: 20,
+} as const;
 
 const MAX_LINK_ID = 40;
 const MAX_EMAIL = 254;
@@ -46,6 +61,24 @@ export type CardLink = {
   visible: boolean;
 };
 
+export type CardActionKind = "save-contact" | "leave-message";
+export type CardAction = { id: string; kind: "action"; action: CardActionKind; visible: boolean };
+export type CardEntry = CardLink | CardAction;
+
+export function isCardAction(entry: CardEntry): entry is CardAction {
+  return "kind" in entry && entry.kind === "action";
+}
+
+export type NetworkingPreferences = {
+  messagesEnabled: boolean;
+  emailNotificationsEnabled: boolean;
+};
+
+export const DEFAULT_NETWORKING_PREFERENCES: NetworkingPreferences = {
+  messagesEnabled: false,
+  emailNotificationsEnabled: false,
+};
+
 /** Un solo tema: lo que cambia es el acento de la línea. Los documentos con `theme` se leen y se ignora ese campo. */
 export type CardAppearance = {
   accent: LineKey;
@@ -61,7 +94,7 @@ export type OwnerCardFields = {
   displayName?: string;
   headline?: string;
   bio?: string;
-  links?: CardLink[];
+  links?: CardEntry[];
   accent?: LineKey;
 };
 
@@ -76,7 +109,7 @@ export type PublicMemberCard = {
   headline: string;
   bio: string;
   avatarUrl: string | null;
-  links: CardLink[];
+  links: CardEntry[];
   appearance: CardAppearance;
 };
 
@@ -89,11 +122,12 @@ export type MemberInput = {
   headline: string;
   bio: string;
   avatarUrl: string | null;
-  links: CardLink[];
+  links: CardEntry[];
   appearance: CardAppearance;
 };
 
 export type LinksResult = { ok: true; links: CardLink[] } | { ok: false; errors: string[] };
+export type CardEntriesResult = { ok: true; entries: CardEntry[] } | { ok: false; errors: string[] };
 export type MemberResult = { ok: true; member: MemberInput } | { ok: false; errors: string[] };
 
 /** Correo en forma canónica (minúsculas, sin espacios) o null si no es un correo simple válido. */
@@ -139,6 +173,59 @@ export function validateLinks(input: unknown): LinksResult {
   return errors.length > 0 ? { ok: false, errors } : { ok: true, links };
 }
 
+/** Valida el orden mixto de enlaces externos y acciones del sistema. Las acciones no admiten URL ni etiqueta editable. */
+export function validateCardEntries(input: unknown): CardEntriesResult {
+  if (!Array.isArray(input) || input.length > MAX_CARD_ENTRIES) {
+    return { ok: false, errors: [`La lista debe tener como máximo ${MAX_CARD_ENTRIES} elementos.`] };
+  }
+
+  const entries: CardEntry[] = [];
+  const ids = new Set<string>();
+  const actions = new Set<CardActionKind>();
+  const errors: string[] = [];
+
+  input.forEach((entry, index) => {
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+      errors.push(`Elemento ${index + 1} no válido.`);
+      return;
+    }
+
+    const value = entry as Record<string, unknown>;
+    if (value.kind === "action") {
+      const allowedKeys = ["id", "kind", "action", "visible"];
+      const id = typeof value.id === "string" ? value.id.trim() : "";
+      const action = value.action === "save-contact" || value.action === "leave-message" ? value.action : null;
+      if (
+        Object.keys(value).some((key) => !allowedKeys.includes(key)) ||
+        !id || id.length > MAX_LINK_ID ||
+        !action ||
+        typeof value.visible !== "boolean" ||
+        ids.has(id) ||
+        actions.has(action)
+      ) {
+        errors.push(`Acción ${index + 1} no válida o duplicada.`);
+        return;
+      }
+      ids.add(id);
+      actions.add(action);
+      entries.push({ id, kind: "action", action, visible: value.visible });
+      return;
+    }
+
+    const link = validateLink(entry);
+    if (!link || ids.has(link.id)) {
+      errors.push(`Enlace ${index + 1} no válido o duplicado: revisa tipo, etiqueta, URL y visibilidad.`);
+      return;
+    }
+    ids.add(link.id);
+    entries.push(link);
+  });
+
+  const linksCount = entries.filter((entry) => !isCardAction(entry)).length;
+  if (linksCount > MAX_LINKS) errors.push(`Máximo ${MAX_LINKS} enlaces.`);
+  return errors.length > 0 ? { ok: false, errors } : { ok: true, entries };
+}
+
 /** Valida y normaliza el alta o edición de un miembro desde el admin. */
 export function validateMemberInput(input: unknown): MemberResult {
   if (!input || typeof input !== "object") {
@@ -174,7 +261,7 @@ export function validateMemberInput(input: unknown): MemberResult {
   const accent = isBlank(data.accent) ? DEFAULT_APPEARANCE.accent : lineKeys.find((key) => key === data.accent);
   if (accent === undefined) errors.push("Color de acento no válido: compite, crea o conecta.");
 
-  const links = validateLinks(data.links ?? []);
+  const links = validateCardEntries(data.links ?? []);
   if (!links.ok) errors.push(...links.errors);
 
   // Los null de abajo solo sirven para estrechar los tipos: si algo falló, `errors` ya tiene el motivo.
@@ -203,7 +290,7 @@ export function validateMemberInput(input: unknown): MemberResult {
       headline,
       bio,
       avatarUrl,
-      links: links.links,
+      links: links.entries,
       appearance: { accent },
     },
   };
@@ -240,8 +327,8 @@ export function validateOwnerCardInput(input: unknown): OwnerCardResult {
     else fields.bio = bio;
   }
   if (data.links !== undefined) {
-    const links = validateLinks(data.links);
-    if (links.ok) fields.links = links.links;
+    const links = validateCardEntries(data.links);
+    if (links.ok) fields.links = links.entries;
     else errors.push(...links.errors);
   }
   if (data.accent !== undefined) {

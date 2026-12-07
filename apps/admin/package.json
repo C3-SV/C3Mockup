@@ -13,12 +13,14 @@
     "migrate:event-pages": "tsx scripts/migrate-event-pages.ts",
     "init:admins": "tsx scripts/init-admins.ts",
     "import:members": "tsx scripts/import-members.ts",
-    "storage:reconcile": "tsx scripts/storage-reconcile.ts"
+    "storage:reconcile": "tsx scripts/storage-reconcile.ts",
+    "networking:purge": "tsx scripts/networking-purge.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1186.0",
     "@c3/config": "workspace:*",
     "@c3/ui": "workspace:*",
+    "@nuintun/qrcode": "^5.1.0",
     "firebase": "^12.0.0",
     "firebase-admin": "^13.0.0",
     "next": "16.2.5",

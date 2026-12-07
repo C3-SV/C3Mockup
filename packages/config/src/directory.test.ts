@@ -12,6 +12,7 @@ import {
   slugify,
   toPublicCard,
   validateLinks,
+  validateCardEntries,
   validateMemberInput,
   validateOwnerCardInput,
 } from "./directory";
@@ -203,6 +204,28 @@ describe("apariencia", () => {
 describe("validateOwnerCardInput", () => {
   it("solo permite los campos editables por el dueño, en ese orden", () => {
     expect(OWNER_EDITABLE_FIELDS).toEqual(["displayName", "headline", "bio", "links", "accent"]);
+  });
+
+  it("permite ordenar acciones internas con enlaces, pero nunca convertirlas en URL", () => {
+    const action = { id: "action-save-contact", kind: "action", action: "save-contact", visible: true };
+    const result = validateCardEntries([action, rawLink({ id: "linkedin", type: "linkedin" }), {
+      id: "action-leave-message", kind: "action", action: "leave-message", visible: false,
+    }]);
+    expect(result).toEqual({
+      ok: true,
+      entries: [action, rawLink({ id: "linkedin", type: "linkedin", url: "https://c3.com.sv/" }), {
+        id: "action-leave-message", kind: "action", action: "leave-message", visible: false,
+      }],
+    });
+    expect(validateCardEntries([{ ...action, url: "https://evil.test" }]).ok).toBe(false);
+    expect(validateCardEntries([{ ...action, action: "javascript:alert(1)" }]).ok).toBe(false);
+  });
+
+  it("rechaza acciones duplicadas, ids repetidos y más de 12 enlaces externos", () => {
+    const action = { id: "save", kind: "action", action: "save-contact", visible: true };
+    expect(validateCardEntries([action, { ...action, id: "save-2" }]).ok).toBe(false);
+    expect(validateCardEntries([rawLink(), rawLink()]).ok).toBe(false);
+    expect(validateCardEntries(Array.from({ length: 13 }, (_, i) => rawLink({ id: `l${i}` }))).ok).toBe(false);
   });
 
   it("devuelve únicamente los campos presentes, con el nombre recortado", () => {

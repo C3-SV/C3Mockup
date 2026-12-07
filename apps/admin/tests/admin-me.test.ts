@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { OWNER_EDITABLE_FIELDS, type PublicMemberCard } from "@c3/config";
+import { isCardAction, OWNER_EDITABLE_FIELDS, type CardLink, type PublicMemberCard } from "@c3/config";
 import {
   isSameDraft,
   removeOwnAvatar,
@@ -26,7 +26,7 @@ const CARD: OwnCardView = {
   ],
 };
 
-const MEMBER: OwnMemberView = { fullName: "Ana Ruiz", position: "Coordinadora", department: "Compite", membershipStatus: "active" };
+const MEMBER: OwnMemberView = { fullName: "Ana Ruiz", position: "Coordinadora", department: "Compite", membershipStatus: "active", networking: { messagesEnabled: false, emailNotificationsEnabled: false } };
 
 describe("borrador propio", () => {
   it("convierte los enlaces guardados en valores escritos (sin mailto: ni tel:)", () => {
@@ -60,7 +60,7 @@ describe("vista previa", () => {
 
     expect(preview.displayName).toBe("Ana");
     expect(preview.appearance.accent).toBe("conecta");
-    expect(preview.links.map((link) => link.url)).toEqual(["mailto:ana@c3.com.sv", "tel:+50370000000"]);
+    expect(preview.links.filter((link): link is CardLink => !isCardAction(link)).map((link) => link.url)).toEqual(["mailto:ana@c3.com.sv", "tel:+50370000000"]);
     expect(preview.position).toBe("Coordinadora");
     expect(preview.avatarUrl).toBe("https://foto.example/a.webp");
   });

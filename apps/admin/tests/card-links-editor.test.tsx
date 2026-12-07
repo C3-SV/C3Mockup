@@ -4,16 +4,16 @@ import { describe, expect, it } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MAX_LINKS } from "@c3/config";
 import { CardLinksEditor } from "@/components/card-links-editor";
-import type { CardLinkDraft } from "@/lib/admin-types";
+import type { CardEntryDraft } from "@/lib/admin-types";
 
 /** Editor de enlaces de la tarjeta: orden visual, máximo, validación por fila y tipo de valor. Componente genérico. */
 
-function Harness({ initial, showErrors = false }: { initial: CardLinkDraft[]; showErrors?: boolean }) {
+function Harness({ initial, showErrors = false }: { initial: CardEntryDraft[]; showErrors?: boolean }) {
   const [links, setLinks] = useState(initial);
   return <CardLinksEditor value={links} onChange={setLinks} showErrors={showErrors} />;
 }
 
-const row = (id: string, label: string, value: string): CardLinkDraft => ({
+const row = (id: string, label: string, value: string): CardEntryDraft => ({
   id,
   type: "website",
   label,
@@ -51,6 +51,21 @@ describe("CardLinksEditor", () => {
 
     expect(screen.getByRole("button", { name: "Agregar enlace" })).toBeDisabled();
     expect(screen.getByText(`${MAX_LINKS} de ${MAX_LINKS} enlaces`)).toBeInTheDocument();
+  });
+
+  it("ordena y oculta acciones internas junto con enlaces sin campos de URL editables", () => {
+    const action: CardEntryDraft = { id: "save", kind: "action", action: "save-contact", visible: true };
+    render(<Harness initial={[action, row("web", "Sitio", "https://c3.com.sv")]} />);
+    const first = screen.getByRole("group", { name: "Acción 1" });
+    expect(within(first).getByText("Acción interna · Guardar contacto")).toBeInTheDocument();
+    expect(within(first).queryByRole("textbox")).not.toBeInTheDocument();
+    expect(within(first).getByRole("button", { name: "Bajar acción 1" })).toHaveClass("min-h-11", "min-w-11");
+
+    fireEvent.click(within(first).getByRole("checkbox", { name: "Visible en la tarjeta" }));
+    fireEvent.click(within(first).getByRole("button", { name: "Bajar acción 1" }));
+    expect(screen.getByRole("group", { name: "Enlace 1" })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Acción 2" })).toBeInTheDocument();
+    expect(within(screen.getByRole("group", { name: "Acción 2" })).getByRole("checkbox", { name: "Visible en la tarjeta" })).not.toBeChecked();
   });
 
   it("rechaza un enlace javascript: y lo señala en su fila, sin mostrar errores antes de intentar guardar", () => {

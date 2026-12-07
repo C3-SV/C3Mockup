@@ -120,6 +120,29 @@ export async function fetchMe(token: string) {
   }>("/api/me", token);
 }
 
+export type OwnConnectionView = {
+  id: string;
+  contactInformation: string;
+  message: string;
+  createdAt: string;
+  readAt: string | null;
+};
+
+export async function fetchOwnConnections(token: string, cursor?: string) {
+  const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : "";
+  return fetchAdminApi<{ ok: true; messages: OwnConnectionView[]; nextCursor: string | null }>(`/api/me/connections${query}`, token);
+}
+
+export async function markOwnConnectionReadApi(token: string, id: string) {
+  return fetchAdminApi<{ ok: true }>(`/api/me/connections/${encodeURIComponent(id)}`, token, {
+    method: "PATCH", body: JSON.stringify({ action: "read" }),
+  });
+}
+
+export async function deleteOwnConnectionApi(token: string, id: string) {
+  return fetchAdminApi<{ ok: true }>(`/api/me/connections/${encodeURIComponent(id)}`, token, { method: "DELETE" });
+}
+
 export async function fetchAdminUsers(token: string) {
   return fetchAdminApi<{ ok: true; users: AdminUser[] }>("/api/users", token);
 }

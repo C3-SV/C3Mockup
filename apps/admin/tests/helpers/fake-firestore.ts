@@ -3,7 +3,7 @@ import type {
   EventStoreDocRef,
   EventStoreSnapshot,
   EventStoreTransaction,
-} from "@/lib/event-page-repository";
+} from "../../lib/event-page-repository";
 
 /**
  * Firestore simulado en memoria para las pruebas de los repositorios del admin (eventos y usuarios). Cada
@@ -108,10 +108,25 @@ export class FakeQuery {
     private readonly db: FakeFirestore,
     readonly collectionPath: string,
     private readonly filters: ReadonlyArray<{ field: string; value: unknown }> = [],
+    private readonly ordering: ReadonlyArray<{ field: string; direction: "asc" | "desc" }> = [],
+    private readonly maxResults?: number,
+    private readonly cursorId?: string,
   ) {}
 
   where(field: string, _op: "==", value: unknown): FakeQuery {
-    return new FakeQuery(this.db, this.collectionPath, [...this.filters, { field, value }]);
+    return new FakeQuery(this.db, this.collectionPath, [...this.filters, { field, value }], this.ordering, this.maxResults, this.cursorId);
+  }
+
+  orderBy(field: string, direction: "asc" | "desc"): FakeQuery {
+    return new FakeQuery(this.db, this.collectionPath, this.filters, [...this.ordering, { field, direction }], this.maxResults, this.cursorId);
+  }
+
+  limit(maxResults: number): FakeQuery {
+    return new FakeQuery(this.db, this.collectionPath, this.filters, this.ordering, maxResults, this.cursorId);
+  }
+
+  startAfter(snapshot: EventStoreSnapshot): FakeQuery {
+    return new FakeQuery(this.db, this.collectionPath, this.filters, this.ordering, this.maxResults, snapshot.id);
   }
 
   async get(): Promise<FakeQuerySnapshot> {
@@ -121,6 +136,28 @@ export class FakeQuery {
 
   accepts(data: Data) {
     return this.filters.every(({ field, value }) => data[field] === value);
+  }
+
+  apply(found: Found[]) {
+    let ordered = [...found];
+    if (this.ordering.length) {
+      ordered.sort((a, b) => {
+        for (const { field, direction } of this.ordering) {
+          const av = a.doc.data[field];
+          const bv = b.doc.data[field];
+          const left = av instanceof Date ? av.getTime() : String(av ?? "");
+          const right = bv instanceof Date ? bv.getTime() : String(bv ?? "");
+          const compared = typeof left === "number" && typeof right === "number" ? left - right : String(left).localeCompare(String(right));
+          if (compared !== 0) return direction === "asc" ? compared : -compared;
+        }
+        return a.id.localeCompare(b.id);
+      });
+    }
+    if (this.cursorId) {
+      const cursor = ordered.findIndex(({ id }) => id === this.cursorId);
+      if (cursor >= 0) ordered = ordered.slice(cursor + 1);
+    }
+    return this.maxResults === undefined ? ordered : ordered.slice(0, this.maxResults);
   }
 }
 
@@ -217,6 +254,9 @@ export class FakeFirestore implements EventStore {
       doc: (id?: string) =>
         new FakeDocRef(this, collectionPath, id === undefined ? `auto-${++this.autoIds}` : assertValidDocId(id)),
       where: (field: string, op: "==", value: unknown) => all.where(field, op, value),
+      orderBy: (field: string, direction: "asc" | "desc") => all.orderBy(field, direction),
+      limit: (maxResults: number) => all.limit(maxResults),
+      startAfter: (snapshot: EventStoreSnapshot) => all.startAfter(snapshot),
       get: () => all.get(),
     };
   }
@@ -224,12 +264,13 @@ export class FakeFirestore implements EventStore {
   /** Documentos directos de la colección de la consulta que cumplen sus filtros, con su versión actual. */
   matching(query: FakeQuery): Found[] {
     const prefix = `${query.collectionPath}/`;
-    return [...this.docs.entries()]
+    const found = [...this.docs.entries()]
       .filter(
         ([path, doc]) =>
           path.startsWith(prefix) && !path.slice(prefix.length).includes("/") && query.accepts(doc.data),
       )
       .map(([path, doc]) => ({ id: path.slice(prefix.length), path, doc }));
+    return query.apply(found);
   }
 
   async runTransaction<T>(fn: (tx: FakeTransaction) => Promise<T>): Promise<T> {

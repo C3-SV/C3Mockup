@@ -1,4 +1,5 @@
-import type { PublicMemberCard } from "@c3/config";
+import { isCardAction, type CardActionKind, type PublicMemberCard } from "@c3/config";
+import type { ReactNode } from "react";
 
 /** Pie de la tarjeta. Lo decide quien la usa: la web y la vista previa del admin pasan el valor que corresponda. */
 export type DirectoryCardFooter = {
@@ -15,6 +16,10 @@ export type MemberCardProps = {
   logoSrc: string;
   /** Logo azul de la cabecera (fondo claro), archivo oficial tal cual. */
   headerLogoSrc: string;
+  /** Elementos interactivos del sitio que conserva el orden de acciones de la tarjeta. */
+  actionContents?: Partial<Record<CardActionKind, ReactNode>>;
+  /** Acciones secundarias fuera de la lista ordenable (por ejemplo, compartir). */
+  secondaryActions?: ReactNode;
 };
 
 /** Iniciales de hasta dos palabras del nombre (para la foto de respaldo). */
@@ -31,7 +36,7 @@ function initialsOf(name: string): string {
  * Presentación única de la tarjeta pública: columna compacta, móvil primero, con su pie. Sin estado ni `next/image`:
  * las imágenes son <img> con medidas fijas, así sirve igual en la web y en la vista previa del admin.
  */
-export function MemberCard({ card, footer, logoSrc, headerLogoSrc }: MemberCardProps) {
+export function MemberCard({ card, footer, logoSrc, headerLogoSrc, actionContents = {}, secondaryActions }: MemberCardProps) {
   const cargo = [card.position, card.department].filter(Boolean).join(" · ");
 
   return (
@@ -68,17 +73,31 @@ export function MemberCard({ card, footer, logoSrc, headerLogoSrc }: MemberCardP
 
           {card.links.length > 0 ? (
             <ul className="c3-directorio__enlaces">
-              {card.links.map((link) => {
-                const external = link.url.startsWith("https://");
+              {card.links.map((entry) => {
+                if (isCardAction(entry)) {
+                  const fallbackHref = entry.action === "save-contact"
+                    ? `/api/directorio/${encodeURIComponent(card.slug)}/contact.vcf`
+                    : `#dejar-un-mensaje`;
+                  return (
+                    <li key={entry.id} data-card-action={entry.action}>
+                      {actionContents[entry.action] ?? (
+                        <a className="c3-directorio__enlace" href={fallbackHref}>
+                          {entry.action === "save-contact" ? "Guardar contacto" : "Dejar un mensaje"}
+                        </a>
+                      )}
+                    </li>
+                  );
+                }
+                const external = entry.url.startsWith("https://");
                 return (
-                  <li key={link.id}>
+                  <li key={entry.id}>
                     <a
                       className="c3-directorio__enlace"
-                      href={link.url}
+                      href={entry.url}
                       target={external ? "_blank" : undefined}
                       rel={external ? "noopener noreferrer" : undefined}
                     >
-                      <span>{link.label}</span>
+                      <span>{entry.label}</span>
                       {external ? (
                         <span className="c3-directorio__flecha" aria-hidden="true">
                           ↗
@@ -92,6 +111,7 @@ export function MemberCard({ card, footer, logoSrc, headerLogoSrc }: MemberCardP
           ) : null}
         </div>
       </article>
+      {secondaryActions ? <div className="c3-directorio__acciones-secundarias">{secondaryActions}</div> : null}
 
       <footer className="c3-directorio__pie">
         <span className="c3-brand-mark">

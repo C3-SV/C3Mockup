@@ -17,13 +17,13 @@ export type LegalDocumentData = {
   references?: Array<{ label: string; href: string }>;
 };
 
-/** Versión 0.2 de los textos legales base, fechada el 14 de noviembre de 2026. */
+/** Versión 0.3 de los textos legales base, con el flujo local de networking incluido; pendiente de revisión operativa y jurídica. */
 export const legalDocuments: Record<LegalDocumentId, LegalDocumentData> = {
   privacidad: {
     id: "privacidad",
     title: "Privacidad",
-    version: "0.2",
-    reviewedAt: "2026-11-14",
+    version: "0.3",
+    reviewedAt: "2026-12-07",
     introduction:
       "En Competitive Coding Club (C3) respetamos la privacidad de quienes visitan nuestro sitio y se comunican con nosotros. Esta política explica qué información recibimos, cómo la utilizamos y qué opciones tienes respecto a tus datos personales.",
     sections: [
@@ -87,6 +87,16 @@ export const legalDocuments: Record<LegalDocumentId, LegalDocumentData> = {
           "El formulario utiliza Brevo para enviar las consultas al correo de C3, desde donde los miembros autorizados del equipo de liderazgo pueden atenderlas.",
           "El formulario no guarda los mensajes en una base de datos propia del sitio. Sin embargo, estos pueden permanecer almacenados en los sistemas de correo y en los servicios utilizados para su envío.",
           "Como regla general, no compartimos el contenido de las consultas con patrocinadores, aliados u otras organizaciones externas. La información puede ser tratada por los proveedores técnicos que permiten prestar estos servicios, o comunicarse cuando exista una obligación legal aplicable.",
+        ],
+      },
+      {
+        id: "directorio-conexiones",
+        title: "Mensajes del Directorio",
+        paragraphs: [
+          "Si escribes a una persona desde su tarjeta del Directorio, recibimos la información de contacto que incluyas y tu mensaje. El formulario registra tu consentimiento para compartirlos con esa persona y utiliza un campo técnico para prevenir envíos automatizados.",
+          "El mensaje se guarda de forma privada en Firebase para que la persona vinculada a la tarjeta pueda verlo en su perfil. La dirección de origen se transforma en un resumen HMAC para aplicar límites de uso; la aplicación no guarda la dirección original en el registro del mensaje.",
+          "Si la persona activó los avisos por correo, Brevo recibe su dirección y le envía un aviso genérico con un enlace a su bandeja privada; el aviso no incluye tu mensaje ni tus datos de contacto.",
+          "El mensaje deja de mostrarse en la bandeja al cumplir 180 días. La eliminación física automática requiere activar la configuración de expiración de Firebase; esa configuración de producción aún debe verificarse. Para una solicitud de eliminación antes de ese plazo, usa el canal descrito en esta política.",
         ],
       },
       {
@@ -154,7 +164,7 @@ export const legalDocuments: Record<LegalDocumentId, LegalDocumentData> = {
         title: "Actualizaciones",
         paragraphs: [
           "Podemos actualizar esta política para reflejar cambios en el sitio, nuestros servicios o las disposiciones aplicables.",
-          "La versión vigente y su fecha de actualización estarán disponibles en esta página. Última actualización: 14 de noviembre de 2026.",
+          "La versión vigente y su fecha de actualización estarán disponibles en esta página. Última actualización: 7 de diciembre de 2026.",
         ],
       },
     ],

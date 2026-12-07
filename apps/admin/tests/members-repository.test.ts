@@ -396,6 +396,7 @@ describe("lectura de miembros", () => {
         position: "Ingeniera de software",
         department: "Compite",
         membershipStatus: "active",
+        networking: { messagesEnabled: false, emailNotificationsEnabled: false },
       },
       card: {
         slug: "ana-perez",

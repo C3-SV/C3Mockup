@@ -10,6 +10,7 @@ type SendBrevoTransactionalEmailInput = {
   textContent?: string;
   replyTo?: BrevoEmailAddress;
   tags?: string[];
+  signal?: AbortSignal;
 };
 
 type BrevoSendResponse = {
@@ -94,6 +95,7 @@ export async function sendBrevoTransactionalEmail(input: SendBrevoTransactionalE
     },
     body: JSON.stringify(payload),
     cache: "no-store",
+    signal: input.signal,
   });
 
   const responseData = (await response.json().catch(() => null)) as BrevoSendResponse | null;
