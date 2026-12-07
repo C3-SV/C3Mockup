@@ -6,7 +6,11 @@ export default defineConfig({
   plugins: [react()],
   resolve: {
     // Mismo alias que tsconfig (`@/*` → raíz de apps/web). Explícito porque tsconfig.json excluye tests/.
-    alias: { "@": fileURLToPath(new URL("./", import.meta.url)) },
+    alias: {
+      "@": fileURLToPath(new URL("./", import.meta.url)),
+      // server-only solo lo resuelve Next; en pruebas es un módulo vacío (lib/directory.ts lo importa de verdad).
+      "server-only": fileURLToPath(new URL("./tests/stubs/server-only.ts", import.meta.url)),
+    },
   },
   test: {
     environment: "jsdom",
