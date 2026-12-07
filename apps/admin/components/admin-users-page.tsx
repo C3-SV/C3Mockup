@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { FiRefreshCw, FiSearch, FiUserCheck, FiUserPlus, FiUserX } from "react-icons/fi";
 import { Badge, Button, Card, Field, Input, Select, Table, Td, Th, Tr } from "@c3/ui";
 import { MAX_NAME, type Role, type UserStatus } from "@c3/config";
@@ -9,7 +9,7 @@ import type { AdminFeedback, AdminUser, AdminUserUpdateInput } from "@/lib/admin
 import { compareUsers, filterUsers, roleLabels, statusLabels } from "@/lib/admin-users";
 import { useAdminData } from "./admin-provider";
 import { AdminMain, AdminTopbar } from "./admin-shell";
-import { EmptyState, ErrorState, InlineFeedback, LoadingSkeleton } from "./admin-primitives";
+import { ConfirmDialog, EmptyState, ErrorState, InlineFeedback, LoadingSkeleton } from "./admin-primitives";
 
 /** Cambio que pide confirmación: quitar el rol de administrador o desactivar una cuenta. */
 type PendingChange =
@@ -38,72 +38,23 @@ function ConfirmChangeDialog({
   onCancel: () => void;
   onConfirm: () => void;
 }) {
-  const cancelRef = useRef<HTMLButtonElement>(null);
-  const open = pending !== null;
-
-  useEffect(() => {
-    if (open) {
-      cancelRef.current?.focus();
-    }
-  }, [open]);
-
-  useEffect(() => {
-    function handleEscape(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        onCancel();
-      }
-    }
-
-    if (open) {
-      window.addEventListener("keydown", handleEscape);
-    }
-
-    return () => window.removeEventListener("keydown", handleEscape);
-  }, [open, onCancel]);
-
-  if (!pending) {
-    return null;
-  }
-
-  const isRole = pending.kind === "role";
-  const title = isRole ? "Quitar rol de administrador" : "Desactivar usuario";
-  const description = isRole
-    ? `Vas a quitar el rol de administrador a ${pending.user.email}. Dejará de administrar el panel, pero seguirá pudiendo ver su perfil.`
-    : `Vas a desactivar a ${pending.user.email}. No podrá entrar al panel ni a su perfil hasta que lo reactives.`;
+  const isRole = pending?.kind === "role";
+  const email = pending?.user.email ?? "";
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 px-4 py-4"
-      role="presentation"
-      onMouseDown={onCancel}
-    >
-      <Card
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="user-change-title"
-        aria-describedby="user-change-description"
-        className="w-full max-w-md space-y-4 p-6 shadow-xl"
-        onMouseDown={(event) => event.stopPropagation()}
-      >
-        <div className="space-y-2">
-          <h3 id="user-change-title" className="text-base font-semibold text-ink">
-            {title}
-          </h3>
-          <p id="user-change-description" className="text-sm text-muted">
-            {description}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap justify-end gap-2">
-          <Button variant="secondary" ref={cancelRef} onClick={onCancel}>
-            Cancelar
-          </Button>
-          <Button variant={isRole ? "primary" : "danger"} onClick={onConfirm}>
-            {isRole ? "Quitar rol" : "Desactivar"}
-          </Button>
-        </div>
-      </Card>
-    </div>
+    <ConfirmDialog
+      open={pending !== null}
+      title={isRole ? "Quitar rol de administrador" : "Desactivar usuario"}
+      description={
+        isRole
+          ? `Vas a quitar el rol de administrador a ${email}. Dejará de administrar el panel, pero seguirá pudiendo ver su perfil.`
+          : `Vas a desactivar a ${email}. No podrá entrar al panel ni a su perfil hasta que lo reactives.`
+      }
+      confirmLabel={isRole ? "Quitar rol" : "Desactivar"}
+      confirmVariant={isRole ? "primary" : "danger"}
+      onCancel={onCancel}
+      onConfirm={onConfirm}
+    />
   );
 }
 

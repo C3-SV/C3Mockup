@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 import { FiAlertCircle, FiCheckCircle, FiChevronRight, FiInbox } from "react-icons/fi";
 import { Button, Card, cn } from "@c3/ui";
 import type { AdminFeedback } from "@/lib/admin-types";
@@ -117,6 +117,98 @@ export function ErrorState({
         </Button>
       ) : null}
     </Card>
+  );
+}
+
+/** Bloque de un formulario: encabezado sobrio y campos en rejilla. */
+export function FormSection({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="grid gap-4">
+      <h2 className="text-sm font-semibold text-ink">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+/** Confirmación de un cambio delicado. Escape y clic fuera cancelan; el foco empieza en «Cancelar». */
+export function ConfirmDialog({
+  open,
+  title,
+  description,
+  confirmLabel,
+  confirmVariant = "primary",
+  onCancel,
+  onConfirm,
+}: {
+  open: boolean;
+  title: string;
+  description: string;
+  confirmLabel: string;
+  confirmVariant?: "primary" | "danger";
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  const titleId = useId();
+  const descriptionId = useId();
+  const cancelRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (open) {
+      cancelRef.current?.focus();
+    }
+  }, [open]);
+
+  useEffect(() => {
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        onCancel();
+      }
+    }
+
+    if (open) {
+      window.addEventListener("keydown", handleEscape);
+    }
+
+    return () => window.removeEventListener("keydown", handleEscape);
+  }, [open, onCancel]);
+
+  if (!open) {
+    return null;
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 px-4 py-4"
+      role="presentation"
+      onMouseDown={onCancel}
+    >
+      <Card
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        aria-describedby={descriptionId}
+        className="w-full max-w-md space-y-4 p-6 shadow-xl"
+        onMouseDown={(event) => event.stopPropagation()}
+      >
+        <div className="space-y-2">
+          <h3 id={titleId} className="text-base font-semibold text-ink">
+            {title}
+          </h3>
+          <p id={descriptionId} className="text-sm text-muted">
+            {description}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button variant="secondary" ref={cancelRef} onClick={onCancel}>
+            Cancelar
+          </Button>
+          <Button variant={confirmVariant} onClick={onConfirm}>
+            {confirmLabel}
+          </Button>
+        </div>
+      </Card>
+    </div>
   );
 }
 

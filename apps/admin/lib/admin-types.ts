@@ -7,6 +7,9 @@ import type {
   EventStatus,
   ExperienceKind,
   LineKey,
+  LinkType,
+  MembershipStatus,
+  PublicMemberCard,
   Role,
   UserStatus,
 } from "@c3/config";
@@ -54,6 +57,79 @@ export type AdminUser = {
 
 export type AdminUserCreateInput = { email: string; role: Role; displayName?: string };
 export type AdminUserUpdateInput = { role?: Role; status?: UserStatus; displayName?: string };
+
+/** Fila de GET /api/members. Sin UID: `linked` dice si la cuenta ya entró alguna vez. */
+export type AdminMemberListItem = {
+  id: string;
+  fullName: string;
+  department: string;
+  position: string;
+  membershipStatus: MembershipStatus;
+  email: string;
+  cardSlug: string;
+  published: boolean;
+  avatarUrl: string | null;
+  linked: boolean;
+};
+
+/** Tarjeta completa del detalle: lo público más su estado de publicación. Los enlaces están como se guardaron (href). */
+export type AdminMemberCard = PublicMemberCard & {
+  memberId: string;
+  published: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+/** Detalle de GET y de las respuestas de alta y edición en /api/members. */
+export type AdminMemberDetail = {
+  id: string;
+  fullName: string;
+  department: string;
+  position: string;
+  membershipStatus: MembershipStatus;
+  email: string;
+  cardSlug: string;
+  card: AdminMemberCard;
+  user: { role: Role; status: UserStatus; linked: boolean } | null;
+};
+
+/** Fila del editor de enlaces. `value` es lo que escribe el admin: un correo, un número o un enlace https. */
+export type CardLinkDraft = { id: string; type: LinkType; label: string; value: string; visible: boolean };
+
+/** Enlace tal como lo recibe la API: `url` es el valor escrito; el servidor lo convierte en href (mailto:, tel:…). */
+export type CardLinkInput = { id: string; type: LinkType; label: string; url: string; visible: boolean };
+
+/** Campos que alta y edición comparten. Sin slug, correo ni published: cada uno tiene su propia regla. */
+export type AdminMemberFields = {
+  fullName: string;
+  position: string;
+  department: string;
+  membershipStatus: MembershipStatus;
+  headline: string;
+  bio: string;
+  avatarUrl: string;
+  links: CardLinkInput[];
+  accent: LineKey;
+};
+
+export type AdminMemberCreateInput = AdminMemberFields & { slug: string; email: string };
+/** Edición de campos (sin slug ni correo) o cambio de publicación solo. */
+export type AdminMemberUpdateInput = AdminMemberFields | { published: boolean };
+
+/** Borrador del formulario de miembro: texto y filas de enlaces, sin convertir todavía. */
+export type MemberDraft = {
+  fullName: string;
+  email: string;
+  position: string;
+  department: string;
+  membershipStatus: MembershipStatus;
+  slug: string;
+  headline: string;
+  bio: string;
+  avatarUrl: string;
+  accent: LineKey;
+  links: CardLinkDraft[];
+};
 
 export type AdminFeedbackKind = "idle" | "success" | "warning" | "error";
 

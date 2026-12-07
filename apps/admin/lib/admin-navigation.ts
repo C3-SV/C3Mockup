@@ -1,4 +1,4 @@
-import { FiCalendar, FiGrid, FiUsers } from "react-icons/fi";
+import { FiCalendar, FiGrid, FiUser, FiUsers } from "react-icons/fi";
 import type { AdminNavigationItem } from "./admin-types";
 
 export const adminModules: AdminNavigationItem[] = [
@@ -13,6 +13,12 @@ export const adminModules: AdminNavigationItem[] = [
     label: "Eventos",
     href: "/admin/events",
     icon: FiCalendar,
+  },
+  {
+    id: "members",
+    label: "Miembros",
+    href: "/admin/members",
+    icon: FiUser,
   },
   {
     id: "users",
