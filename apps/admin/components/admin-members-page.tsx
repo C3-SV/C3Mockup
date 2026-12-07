@@ -15,6 +15,7 @@ import {
 } from "@/lib/admin-members";
 import type { AdminFeedback, AdminMemberListItem } from "@/lib/admin-types";
 import { useAdminData } from "./admin-provider";
+import { StorageUsageNotice } from "./storage-usage-notice";
 import { AdminMain, AdminTopbar } from "./admin-shell";
 import { ConfirmDialog, EmptyState, ErrorState, InlineFeedback, LoadingSkeleton } from "./admin-primitives";
 
@@ -150,6 +151,7 @@ export function AdminMembersPage() {
       />
 
       <InlineFeedback feedback={feedback} />
+      <StorageUsageNotice />
 
       <Card className="flex flex-col gap-4 p-4 lg:flex-row lg:items-end lg:justify-between">
         <div className="grid flex-1 gap-4 md:grid-cols-2">

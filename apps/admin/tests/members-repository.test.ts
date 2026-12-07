@@ -55,9 +55,10 @@ describe("createMember", () => {
         memberId: member.id,
         displayName: "Ana Pérez",
         published: false,
-        appearance: { theme: "light", accent: "compite" },
+        appearance: { accent: "compite" },
       },
     });
+    expect(db.read("memberCards", "ana-perez")).not.toHaveProperty("appearance.theme");
     expect(db.read("members", member.id)).toMatchObject({ userId: ANA, cardSlug: "ana-perez" });
     expect(db.read("users", ANA)).toMatchObject({
       role: "member",
@@ -306,6 +307,38 @@ describe("updateMember", () => {
   });
 });
 
+describe("nombre de presentación y apariencia", () => {
+  it("el nombre de presentación sigue al nombre completo solo si aún era igual a él", async () => {
+    const db = new FakeFirestore();
+    const ana = await createMember(db, ACTOR, payload());
+    const luis = await createMember(db, ACTOR, payload({ fullName: "Luis Mena", email: LUIS, slug: "luis-mena" }));
+    // El dueño eligió otro nombre de presentación para Ana: no debe pisarse.
+    db.put("memberCards", "ana-perez", { ...db.read("memberCards", "ana-perez"), displayName: "Ani" });
+
+    await updateMember(db, ana.id, ACTOR, { fullName: "Ana Lopez" });
+    await updateMember(db, luis.id, ACTOR, { fullName: "Luis M." });
+
+    expect(db.read("memberCards", "ana-perez")).toMatchObject({ displayName: "Ani" });
+    expect(db.read("memberCards", "luis-mena")).toMatchObject({ displayName: "Luis M." });
+  });
+
+  it("una tarjeta con theme de Fase 1 se lee con solo el acento y se guarda sin theme", async () => {
+    const db = new FakeFirestore();
+    const ana = await createMember(db, ACTOR, payload());
+    db.put("memberCards", "ana-perez", {
+      ...db.read("memberCards", "ana-perez"),
+      appearance: { theme: "dark", accent: "crea" },
+    });
+
+    const detail = await getMember(db, ana.id);
+    expect(detail.card.appearance).toEqual({ accent: "crea" });
+
+    await updateMember(db, ana.id, ACTOR, { published: true });
+    expect(db.read("memberCards", "ana-perez")).toMatchObject({ appearance: { accent: "crea" } });
+    expect(db.read("memberCards", "ana-perez")?.appearance).not.toHaveProperty("theme");
+  });
+});
+
 describe("lectura de miembros", () => {
   it("la lista y el detalle marcan si hay usuario vinculado y nunca exponen el UID", async () => {
     const db = new FakeFirestore();
@@ -370,9 +403,10 @@ describe("lectura de miembros", () => {
         displayName: "Ana Pérez",
         headline: "",
         bio: "",
+        avatar: null,
         avatarUrl: null,
         links: [],
-        appearance: { theme: "light", accent: "compite" },
+        appearance: { accent: "compite" },
       },
     });
     expect(JSON.stringify(profile)).not.toContain("Luis");

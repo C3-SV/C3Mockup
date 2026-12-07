@@ -70,7 +70,7 @@ function detailOf(item: AdminMemberListItem, published: boolean): AdminMemberDet
       bio: "",
       avatarUrl: null,
       links: [],
-      appearance: { theme: "light", accent: "compite" },
+      appearance: { accent: "compite" },
       published,
       createdAt: "2026-12-01T00:00:00.000Z",
       updatedAt: "2026-12-02T00:00:00.000Z",
@@ -96,9 +96,16 @@ const sentRequests = () =>
 
 const rowOf = (text: string) => screen.getByText(text).closest("tr") as HTMLElement;
 
+/** Consumo del bucket (GET /api/storage) con el 10 %: el aviso de almacenamiento de la lista lo pide siempre. */
+const STORAGE_REPLY: Reply = {
+  status: 200,
+  body: { ok: true, bytes: 100, objects: 1, budgetBytes: 1000, percent: 10, state: "ok" },
+};
+
 function serveMembers(members: AdminMemberListItem[] = [ana, luis, marta]) {
   handler = (method, url) => {
     if (method === "GET" && url === "/api/members") return { status: 200, body: { ok: true, members } };
+    if (method === "GET" && url === "/api/storage") return STORAGE_REPLY;
     return { status: 500, body: { ok: false, message: `Sin respuesta para ${method} ${url}.` } };
   };
 }
@@ -131,7 +138,10 @@ describe("AdminMembersPage: lista", () => {
     expect(martaRow.getByText("Borrador")).toBeInTheDocument();
     expect(martaRow.getByRole("button", { name: /publicar tarjeta de marta soto/i })).toBeDisabled();
 
-    expect(sentRequests()).toEqual([{ method: "GET", url: "/api/members", body: undefined }]);
+    // El aviso de almacenamiento también pide su dato; aquí solo importa que la lista pida sus miembros.
+    expect(sentRequests().filter((request) => request.url !== "/api/storage")).toEqual([
+      { method: "GET", url: "/api/members", body: undefined },
+    ]);
   });
 
   it("filtra por texto de búsqueda y por estado de membresía", async () => {
@@ -178,6 +188,7 @@ describe("AdminMembersPage: publicar y despublicar", () => {
       if (method === "PATCH" && url === "/api/members/m-2") {
         return { status: 200, body: { ok: true, member: detailOf(luis, body.published === true) } };
       }
+      if (url === "/api/storage") return STORAGE_REPLY;
       return { status: 200, body: { ok: true, members: [ana, luis, marta] } };
     };
     render(<AdminMembersPage />);
@@ -195,6 +206,7 @@ describe("AdminMembersPage: publicar y despublicar", () => {
       if (method === "PATCH" && url === "/api/members/m-1") {
         return { status: 200, body: { ok: true, member: detailOf(ana, body.published === true) } };
       }
+      if (url === "/api/storage") return STORAGE_REPLY;
       return { status: 200, body: { ok: true, members: [ana, luis, marta] } };
     };
     render(<AdminMembersPage />);
@@ -211,10 +223,11 @@ describe("AdminMembersPage: publicar y despublicar", () => {
   });
 
   it("muestra el rechazo del servidor junto a la lista", async () => {
-    handler = (method) => {
+    handler = (method, url) => {
       if (method === "PATCH") {
         return { status: 409, body: { ok: false, message: "Una membresía inactiva no puede publicarse." } };
       }
+      if (url === "/api/storage") return STORAGE_REPLY;
       return { status: 200, body: { ok: true, members: [ana, luis, marta] } };
     };
     render(<AdminMembersPage />);
@@ -246,5 +259,13 @@ describe("AdminMembersPage: estados", () => {
 
     expect(await screen.findByText("Todavía no hay miembros")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /nuevo miembro/i })).toHaveAttribute("href", "/admin/members/new");
+  });
+});
+
+describe("AdminMembersPage: almacenamiento", () => {
+  it("muestra el consumo del bucket de medios junto a la lista", async () => {
+    render(<AdminMembersPage />);
+
+    expect(await screen.findByText("Consumo del bucket de C3, no de toda la cuenta de Cloudflare")).toBeInTheDocument();
   });
 });

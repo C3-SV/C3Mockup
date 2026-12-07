@@ -226,6 +226,7 @@ describe("rutas", () => {
       user: { email: "miembro@c3.com.sv", name: "Miembro", picture: "", role: "member", memberId: "m-1" },
       member: null,
       card: null,
+      footer: expect.objectContaining({ imageUrl: null }),
     });
   });
 
@@ -241,6 +242,7 @@ describe("rutas", () => {
     expect(response.status).toBe(200);
     expect(body).toEqual({
       ok: true,
+      footer: expect.objectContaining({ imageUrl: null }),
       user: { email: "ana@c3.com.sv", name: "Ana", picture: "", role: "member", memberId: ana.id },
       member: { fullName: "Ana Perez", position: "Ingeniera", department: "Compite", membershipStatus: "active" },
       card: {
@@ -251,7 +253,7 @@ describe("rutas", () => {
         bio: "",
         avatarUrl: null,
         links: [],
-        appearance: { theme: "light", accent: "compite" },
+        appearance: { accent: "compite" },
       },
     });
     expect(JSON.stringify(body)).not.toContain("Luis");

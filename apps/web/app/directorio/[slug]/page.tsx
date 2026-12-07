@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { MemberCard } from "@/components/directory/MemberCard";
+import { MemberCard } from "@c3/ui/directory";
 import { getPublishedCard } from "@/lib/directory";
+import { getDirectoryFooter } from "@/lib/directory-footer-settings";
 import { absoluteUrl } from "@/lib/metadata";
 
 /**
@@ -9,6 +10,9 @@ import { absoluteUrl } from "@/lib/metadata";
  * indexable, tampoco su 404: robots en la metadata y X-Robots-Tag en next.config.ts.
  */
 export const dynamic = "force-dynamic";
+
+const LOGO_PIE = "/brand/logo-c3-blanco-monocromatico.png";
+const LOGO_CABECERA = "/brand/c3/c3-sim-azul.png";
 
 type DirectoryPageProps = { params: Promise<{ slug: string }> };
 
@@ -62,7 +66,8 @@ export async function generateMetadata({ params }: DirectoryPageProps): Promise<
 
 export default async function DirectoryPage({ params }: DirectoryPageProps) {
   const { slug } = await params;
-  const card = await getPublishedCard(slug);
+  // El pie no falla nunca (usa sus predeterminados), así que solo un fallo de la tarjeta llega a error.tsx.
+  const [card, footer] = await Promise.all([getPublishedCard(slug), getDirectoryFooter()]);
   if (!card) {
     notFound();
   }
@@ -70,7 +75,7 @@ export default async function DirectoryPage({ params }: DirectoryPageProps) {
   // Sin PageShell: la tarjeta es una vista propia, con su main para que el enlace de salto del layout funcione.
   return (
     <main id="contenido" className="c3-directorio">
-      <MemberCard card={card} />
+      <MemberCard card={card} footer={footer} logoSrc={LOGO_PIE} headerLogoSrc={LOGO_CABECERA} />
     </main>
   );
 }

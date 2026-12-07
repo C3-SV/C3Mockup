@@ -1,7 +1,10 @@
 import {
+  DEFAULT_APPEARANCE,
   isValidSlug,
   slugify,
   validateMemberInput,
+  type CardAvatar,
+  type LineKey,
   type MembershipStatus,
   type PublicMemberCard,
   type Role,
@@ -68,7 +71,7 @@ const EDIT_FIELDS = [
   "published",
 ];
 
-type StoredMember = {
+export type StoredMember = {
   fullName: string;
   department: string;
   position: string;
@@ -85,6 +88,11 @@ export type StoredMemberCard = PublicMemberCard & {
   published: boolean;
   createdAt: string;
   updatedAt: string;
+  /** Foto guardada en R2. Ausente o null: sin foto propia (la avatarUrl externa, si existe, sigue valiendo). */
+  avatar?: CardAvatar | null;
+  /** Ventana de una hora para el límite de subidas y cuántas subidas van en ella. */
+  uploadWindowStart?: string | null;
+  uploadCount?: number;
 };
 
 export type MemberListItem = {
@@ -118,24 +126,39 @@ export type OwnMemberProfile = {
   member: { fullName: string; position: string; department: string; membershipStatus: MembershipStatus };
   card: Pick<
     StoredMemberCard,
-    "slug" | "published" | "displayName" | "headline" | "bio" | "avatarUrl" | "links" | "appearance"
+    "slug" | "published" | "displayName" | "headline" | "bio" | "avatarUrl" | "avatar" | "links" | "appearance"
   >;
 };
 
 /** Ids de los documentos generados (alfanuméricos) más los de prueba. Firestore reserva __x__ y no admite «.» ni «..». */
 const MEMBER_ID = /^(?!__.*__$)[A-Za-z0-9_-]{1,40}$/;
 
-/** Id de la URL o del usuario: nunca un camino de Firestore. Lo que no sea un id válido no existe. */
-function memberRef(db: UserStore, id: string | null): UserStoreDocRef | null {
-  return id !== null && MEMBER_ID.test(id) ? db.collection(MEMBERS_COLLECTION).doc(id) : null;
+/** Id válido para un documento de miembro. Lo que no lo sea no existe: nunca llega a Firestore como camino. */
+export function isMemberId(id: string | null): id is string {
+  return id !== null && MEMBER_ID.test(id);
 }
 
-function readMember(snapshot: UserStoreSnapshot): StoredMember | null {
+/** Id de la URL o del usuario: nunca un camino de Firestore. Lo que no sea un id válido no existe. */
+function memberRef(db: ReadStore, id: string | null): UserStoreDocRef | null {
+  return isMemberId(id) ? db.collection(MEMBERS_COLLECTION).doc(id) : null;
+}
+
+export function readMember(snapshot: UserStoreSnapshot): StoredMember | null {
   return snapshot.exists ? (snapshot.data() as StoredMember) : null;
 }
 
-function readCard(snapshot: UserStoreSnapshot): StoredMemberCard | null {
-  return snapshot.exists ? (snapshot.data() as StoredMemberCard) : null;
+/**
+ * Tarjeta tal como se lee. Las tarjetas de Fase 1 tienen `appearance.theme`: ese campo ya no existe para el producto,
+ * así que se descarta y solo queda el acento.
+ */
+export function readCard(snapshot: UserStoreSnapshot): StoredMemberCard | null {
+  if (!snapshot.exists) {
+    return null;
+  }
+  const stored = snapshot.data() as Omit<StoredMemberCard, "appearance"> & {
+    appearance?: { accent?: LineKey; theme?: string };
+  };
+  return { ...stored, appearance: { accent: stored.appearance?.accent ?? DEFAULT_APPEARANCE.accent } };
 }
 
 function checkMember(input: unknown) {
@@ -345,7 +368,8 @@ export async function updateMember(
     };
     const storedCard: StoredMemberCard = {
       ...card,
-      displayName: next.fullName,
+      // El nombre de presentación sigue al nombre completo solo si el dueño no lo cambió.
+      displayName: card.displayName === member.fullName ? next.fullName : card.displayName,
       position: next.position,
       department: next.department,
       headline: next.headline,
@@ -368,8 +392,14 @@ export async function updateMember(
   });
 }
 
+/** Lo mínimo que necesitan las lecturas por id: la colección. Así la tarjeta propia puede leerse dentro de otra transacción. */
+export type ReadStore = Pick<UserStore, "collection">;
+
 /** Perfil propio (mi-perfil). El id sale del contexto verificado del servidor; null si no hay miembro ni tarjeta. */
-export async function getOwnMemberProfile(db: UserStore, memberId: string | null): Promise<OwnMemberProfile | null> {
+export async function getOwnMemberProfile(
+  db: ReadStore,
+  memberId: string | null,
+): Promise<OwnMemberProfile | null> {
   const ref = memberRef(db, memberId);
   const member = ref ? readMember(await ref.get()) : null;
   const card = member ? readCard(await db.collection(CARDS_COLLECTION).doc(member.cardSlug).get()) : null;
@@ -390,6 +420,7 @@ export async function getOwnMemberProfile(db: UserStore, memberId: string | null
       headline: card.headline,
       bio: card.bio,
       avatarUrl: card.avatarUrl,
+      avatar: card.avatar ?? null,
       links: card.links,
       appearance: card.appearance,
     },

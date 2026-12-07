@@ -194,7 +194,7 @@ export function MemberForm({
               />
             </Field>
 
-            <Field label="Foto" hint="Enlace https a la foto.">
+            <Field label="Foto externa (https)" hint="Enlace https a una foto. Solo se usa si no hay foto propia.">
               <Input
                 type="url"
                 placeholder="https://…"

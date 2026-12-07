@@ -1,13 +1,19 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_APPEARANCE,
+  MAX_BIO,
+  MAX_HEADLINE,
   MAX_LINKS,
+  MAX_NAME,
+  OWNER_EDITABLE_FIELDS,
   isValidSlug,
+  linkTypes,
   normalizeEmail,
   slugify,
   toPublicCard,
   validateLinks,
   validateMemberInput,
+  validateOwnerCardInput,
 } from "./directory";
 
 /** Enlace crudo tal como llega en una petición: la validación debe aceptar cualquier forma. */
@@ -76,6 +82,19 @@ describe("validateLinks", () => {
   ])("rechaza un enlace inválido %o", (override) => {
     expect(validateLinks([rawLink(override)]).ok).toBe(false);
   });
+
+  it("incluye los tipos instagram y portfolio", () => {
+    expect(linkTypes).toContain("instagram");
+    expect(linkTypes).toContain("portfolio");
+  });
+
+  it.each(["instagram", "portfolio"] as const)("el tipo %s solo acepta https", (type) => {
+    const result = validateLinks([rawLink({ type, url: "https://c3.com.sv/x" })]);
+
+    expect(result.ok && result.links[0].url).toBe("https://c3.com.sv/x");
+    expect(validateLinks([rawLink({ type, url: "http://c3.com.sv/x" })]).ok).toBe(false);
+    expect(validateLinks([rawLink({ type, url: "javascript:alert(1)" })]).ok).toBe(false);
+  });
 });
 
 describe("slugify", () => {
@@ -143,6 +162,122 @@ describe("toPublicCard", () => {
       "slug",
     ]);
     expect(card.links.map((link) => link.id)).toEqual(["a"]);
+  });
+
+  it("ignora el theme de los documentos antiguos y proyecta solo el acento", () => {
+    const legacy = {
+      slug: "ana-ruiz",
+      displayName: "Ana Ruiz",
+      position: "Desarrolladora",
+      department: "Compite",
+      headline: "",
+      bio: "",
+      avatarUrl: null,
+      links: [],
+      appearance: { theme: "light", accent: "crea" } as const,
+    };
+
+    expect(toPublicCard(legacy).appearance).toEqual({ accent: "crea" });
+  });
+});
+
+describe("apariencia", () => {
+  it("el modelo solo tiene acento: el valor por defecto no lleva theme", () => {
+    expect(DEFAULT_APPEARANCE).toEqual({ accent: "compite" });
+  });
+
+  it("validateMemberInput ignora theme y guarda solo el acento", () => {
+    const result = validateMemberInput({
+      fullName: "Ana Ruiz",
+      position: "Desarrolladora",
+      department: "Compite",
+      membershipStatus: "active",
+      accent: "conecta",
+      theme: "dark",
+    });
+
+    expect(result.ok && result.member.appearance).toEqual({ accent: "conecta" });
+  });
+});
+
+describe("validateOwnerCardInput", () => {
+  it("solo permite los campos editables por el dueño, en ese orden", () => {
+    expect(OWNER_EDITABLE_FIELDS).toEqual(["displayName", "headline", "bio", "links", "accent"]);
+  });
+
+  it("devuelve únicamente los campos presentes, con el nombre recortado", () => {
+    expect(validateOwnerCardInput({ displayName: "  Ana R.  ", accent: "crea" })).toEqual({
+      ok: true,
+      fields: { displayName: "Ana R.", accent: "crea" },
+    });
+  });
+
+  it("acepta un objeto vacío sin devolver campos", () => {
+    expect(validateOwnerCardInput({})).toEqual({ ok: true, fields: {} });
+  });
+
+  it.each([
+    "slug",
+    "published",
+    "position",
+    "department",
+    "avatarUrl",
+    "avatar",
+    "appearance",
+    "theme",
+    "role",
+    "memberId",
+    "email",
+    "authUid",
+    "fullName",
+    "membershipStatus",
+  ])("rechaza el campo %s con «Campo no permitido»", (field) => {
+    expect(validateOwnerCardInput({ displayName: "Ana", [field]: "x" })).toEqual({
+      ok: false,
+      errors: ["Campo no permitido"],
+    });
+  });
+
+  it("el nombre de presentación es obligatorio y llega hasta MAX_NAME", () => {
+    expect(validateOwnerCardInput({ displayName: "   " }).ok).toBe(false);
+    expect(validateOwnerCardInput({ displayName: "" }).ok).toBe(false);
+    expect(validateOwnerCardInput({ displayName: null }).ok).toBe(false);
+    expect(validateOwnerCardInput({ displayName: "a".repeat(MAX_NAME) }).ok).toBe(true);
+    expect(validateOwnerCardInput({ displayName: "a".repeat(MAX_NAME + 1) }).ok).toBe(false);
+  });
+
+  it("titular y biografía son opcionales, con límite, y null las vacía", () => {
+    expect(validateOwnerCardInput({ headline: "", bio: null })).toEqual({
+      ok: true,
+      fields: { headline: "", bio: "" },
+    });
+    expect(validateOwnerCardInput({ headline: "h".repeat(MAX_HEADLINE + 1) }).ok).toBe(false);
+    expect(validateOwnerCardInput({ bio: "b".repeat(MAX_BIO + 1) }).ok).toBe(false);
+  });
+
+  it("los enlaces pasan por validateLinks: https y sin javascript:", () => {
+    const result = validateOwnerCardInput({
+      links: [rawLink({ type: "instagram", url: "https://instagram.com/c3" })],
+    });
+
+    expect(result.ok && result.fields.links).toEqual([
+      { id: "l1", type: "instagram", label: "Web", url: "https://instagram.com/c3", visible: true },
+    ]);
+    expect(validateOwnerCardInput({ links: [rawLink({ url: "javascript:alert(1)" })] }).ok).toBe(false);
+    expect(validateOwnerCardInput({ links: "https://c3.com.sv" }).ok).toBe(false);
+    expect(validateOwnerCardInput({ links: null }).ok).toBe(false);
+  });
+
+  it("el acento debe ser una línea válida; vacío no vuelve al valor por defecto", () => {
+    expect(validateOwnerCardInput({ accent: "rojo" }).ok).toBe(false);
+    expect(validateOwnerCardInput({ accent: "" }).ok).toBe(false);
+    expect(validateOwnerCardInput({ accent: null }).ok).toBe(false);
+  });
+
+  it("rechaza datos que no son un objeto, incluido un arreglo", () => {
+    expect(validateOwnerCardInput(null).ok).toBe(false);
+    expect(validateOwnerCardInput("ana").ok).toBe(false);
+    expect(validateOwnerCardInput([]).ok).toBe(false);
   });
 });
 

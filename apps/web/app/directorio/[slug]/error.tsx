@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
+import { DEFAULT_DIRECTORY_FOOTER } from "@c3/config";
 import { Button } from "@/components/ui/Button";
-import { directoryFooter } from "@/lib/directory-footer";
 
 /**
  * Error recuperable de la tarjeta (fallo de Firestore u otro de infraestructura). No es un 404 y no muestra el error
@@ -29,7 +29,7 @@ export default function DirectoryError({
           <Button variant="primario" onClick={() => unstable_retry()}>
             Intentar de nuevo
           </Button>
-          <Button variant="contorno" href={directoryFooter.linkHref} arrow>
+          <Button variant="contorno" href={DEFAULT_DIRECTORY_FOOTER.ctaUrl} arrow>
             Conoce C3
           </Button>
         </div>

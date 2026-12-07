@@ -1,6 +1,21 @@
 import type { PublicMemberCard } from "@c3/config";
-import { BrandMark } from "@/components/brand/BrandMark";
-import { directoryFooter } from "@/lib/directory-footer";
+
+/** Pie de la tarjeta. Lo decide quien la usa: la web y la vista previa del admin pasan el valor que corresponda. */
+export type DirectoryCardFooter = {
+  text: string;
+  ctaLabel: string;
+  ctaUrl: string;
+  imageUrl: string | null;
+};
+
+export type MemberCardProps = {
+  card: PublicMemberCard;
+  footer: DirectoryCardFooter;
+  /** Logo blanco del pie (fondo navy), archivo oficial tal cual. */
+  logoSrc: string;
+  /** Logo azul de la cabecera (fondo claro), archivo oficial tal cual. */
+  headerLogoSrc: string;
+};
 
 /** Iniciales de hasta dos palabras del nombre (para la foto de respaldo). */
 function initialsOf(name: string): string {
@@ -13,24 +28,24 @@ function initialsOf(name: string): string {
 }
 
 /**
- * Presentación única de la tarjeta pública: columna compacta, móvil primero, con su pie institucional. Es un
- * componente de servidor sin estado: los enlaces conservan el orden del arreglo y los opcionales vacíos no dejan
- * ningún nodo.
+ * Presentación única de la tarjeta pública: columna compacta, móvil primero, con su pie. Sin estado ni `next/image`:
+ * las imágenes son <img> con medidas fijas, así sirve igual en la web y en la vista previa del admin.
  */
-export function MemberCard({ card }: { card: PublicMemberCard }) {
+export function MemberCard({ card, footer, logoSrc, headerLogoSrc }: MemberCardProps) {
   const cargo = [card.position, card.department].filter(Boolean).join(" · ");
 
   return (
     <>
       <article className="c3-directorio__tarjeta" data-accent={card.appearance.accent}>
         <header className="c3-directorio__banda">
-          <BrandMark variant="header" alt="C3" imageClassName="c3-directorio__logo" />
+          <span className="c3-brand-mark">
+            <img src={headerLogoSrc} alt="C3" className="c3-directorio__logo" />
+          </span>
         </header>
 
         <div className="c3-directorio__cuerpo">
           {card.avatarUrl ? (
             // Foto con medidas fijas y <img> simple, como pide la tarjeta (sin optimización de Next).
-            // eslint-disable-next-line @next/next/no-img-element
             <img
               src={card.avatarUrl}
               alt={card.displayName}
@@ -79,16 +94,16 @@ export function MemberCard({ card }: { card: PublicMemberCard }) {
       </article>
 
       <footer className="c3-directorio__pie">
-        <BrandMark variant="footer" alt="C3" imageClassName="c3-directorio__logo-pie" />
-        <p className="c3-directorio__pie-texto">{directoryFooter.institution}</p>
-        <p className="c3-directorio__pie-texto">{directoryFooter.lines}</p>
-        <a
-          className="c3-directorio__pie-enlace"
-          href={directoryFooter.linkHref}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          {directoryFooter.linkLabel} <span aria-hidden="true">↗</span>
+        <span className="c3-brand-mark">
+          <img src={logoSrc} alt="C3" className="c3-directorio__logo-pie" />
+        </span>
+        <p className="c3-directorio__pie-texto">{footer.text}</p>
+        {footer.imageUrl ? (
+          // Imagen decorativa: el texto del pie ya dice lo que hace falta.
+          <img className="c3-directorio__pie-imagen" src={footer.imageUrl} alt="" loading="lazy" />
+        ) : null}
+        <a className="c3-directorio__pie-enlace" href={footer.ctaUrl} target="_blank" rel="noopener noreferrer">
+          {footer.ctaLabel} <span aria-hidden="true">↗</span>
         </a>
       </footer>
     </>

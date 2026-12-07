@@ -38,7 +38,7 @@ const ana: AdminMemberDetail = {
       { id: "l3", type: "whatsapp", label: "WhatsApp", url: "https://wa.me/50370000000", visible: true },
       { id: "l4", type: "website", label: "Web", url: "https://ana.example.org/", visible: true },
     ],
-    appearance: { theme: "light", accent: "crea" },
+    appearance: { accent: "crea" },
     memberId: "m-1",
     published: true,
     createdAt: "2026-12-01T10:00:00.000Z",

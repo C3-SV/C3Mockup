@@ -1,13 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type MouseEvent } from "react";
 import { FiArrowRight, FiLogOut } from "react-icons/fi";
 import { Button, Card } from "@c3/ui";
+import type { DirectoryCardFooter } from "@c3/ui/directory";
 import { fetchMe } from "@/lib/admin-api";
-import type { AdminSession } from "@/lib/admin-types";
+import type { AdminSession, OwnCardView, OwnMemberView } from "@/lib/admin-types";
 import { roleLabels } from "@/lib/admin-users";
 import { useAdminData } from "./admin-provider";
 import { EmptyState, ErrorState, LoadingSkeleton } from "./admin-primitives";
+import { MemberProfileEditor } from "./member-profile-editor";
 
 function initialsOf(user: AdminSession) {
   const source = user.name || user.email;
@@ -20,12 +22,18 @@ function initialsOf(user: AdminSession) {
     .toUpperCase();
 }
 
-/** Identidad de solo lectura (spec §5). La edición de la tarjeta llega en la Fase 2. */
+const LEAVE_MESSAGE = "Tienes cambios sin guardar. ¿Salir sin guardar?";
+
+/** Mi perfil: identidad de la cuenta y, si tiene ficha, el editor de su propia tarjeta. */
 export function MemberProfilePage() {
   const { getToken, signOut } = useAdminData();
   const [user, setUser] = useState<AdminSession | null>(null);
+  const [member, setMember] = useState<OwnMemberView | null>(null);
+  const [card, setCard] = useState<OwnCardView | null>(null);
+  const [footer, setFooter] = useState<DirectoryCardFooter | undefined>(undefined);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [dirty, setDirty] = useState(false);
 
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -35,9 +43,12 @@ export function MemberProfilePage() {
     async function load() {
       try {
         const token = await getToken();
-        const { user: loaded } = await fetchMe(token);
+        const response = await fetchMe(token);
         if (active) {
-          setUser(loaded);
+          setUser(response.user);
+          setMember(response.member);
+          setCard(response.card);
+          setFooter(response.footer);
           setError("");
         }
       } catch (caught) {
@@ -62,17 +73,30 @@ export function MemberProfilePage() {
     setReloadKey((key) => key + 1);
   }
 
+  /** Con cambios sin guardar, pide confirmación antes de salir de la pantalla. */
+  function confirmLeave() {
+    return !dirty || window.confirm(LEAVE_MESSAGE);
+  }
+
   return (
     <div className="min-h-screen">
       <header className="flex h-14 items-center justify-between gap-3 border-b border-line bg-surface px-4 sm:px-6">
         <span className="text-sm font-semibold text-ink">C3 · Mi perfil</span>
-        <Button variant="ghost" size="sm" onClick={signOut}>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => {
+            if (confirmLeave()) {
+              void signOut();
+            }
+          }}
+        >
           <FiLogOut aria-hidden="true" />
           Cerrar sesión
         </Button>
       </header>
 
-      <main className="mx-auto grid w-full max-w-2xl gap-6 px-4 py-8 sm:px-6">
+      <main className="mx-auto grid w-full max-w-5xl gap-6 px-4 py-8 sm:px-6">
         <h1 className="text-2xl font-semibold tracking-tight text-ink">Mi perfil</h1>
 
         {loading ? (
@@ -112,14 +136,24 @@ export function MemberProfilePage() {
               </dl>
 
               {user.role === "admin" ? (
-                <Button href="/admin" variant="secondary">
+                <Button
+                  href="/admin"
+                  variant="secondary"
+                  onClick={(event: MouseEvent<HTMLAnchorElement>) => {
+                    if (!confirmLeave()) {
+                      event.preventDefault();
+                    }
+                  }}
+                >
                   <FiArrowRight aria-hidden="true" />
                   Ir al panel administrativo
                 </Button>
               ) : null}
             </Card>
 
-            {user.memberId ? null : (
+            {member && card ? (
+              <MemberProfileEditor member={member} card={card} footer={footer} onDirtyChange={setDirty} />
+            ) : (
               <EmptyState
                 title="Aún no tienes una tarjeta"
                 description="Cuando tu tarjeta de miembro esté lista, aparecerá aquí."

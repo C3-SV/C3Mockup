@@ -1,9 +1,12 @@
 import type { AdminEventRecord, EventPageErrors } from "@c3/config";
+import type { DirectoryCardFooter } from "@c3/ui/directory";
 import type {
   AdminSession,
   AdminUser,
   AdminUserCreateInput,
   AdminUserUpdateInput,
+  OwnCardView,
+  OwnMemberView,
 } from "./admin-types";
 
 type ApiResponse<T> = {
@@ -82,7 +85,8 @@ export async function fetchAdminApi<T>(
     cache: "no-store",
     headers: {
       Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
+      // Un FormData lleva su propio boundary de multipart: no se le pone Content-Type JSON.
+      ...(init.body instanceof FormData ? {} : { "Content-Type": "application/json" }),
       ...(init.headers ?? {}),
     },
   });
@@ -104,9 +108,16 @@ export async function fetchAdminSession(token: string) {
   return fetchAdminApi<{ ok: true; user: AdminSession }>("/api/session", token);
 }
 
-/** Identidad del llamante (cualquier rol). La usa /mi-perfil. */
+/** Identidad del llamante (cualquier rol) y, si tiene ficha, su miembro y su tarjeta. La usa /mi-perfil. */
 export async function fetchMe(token: string) {
-  return fetchAdminApi<{ ok: true; user: AdminSession }>("/api/me", token);
+  return fetchAdminApi<{
+    ok: true;
+    user: AdminSession;
+    member: OwnMemberView | null;
+    card: OwnCardView | null;
+    /** Pie público de la tarjeta, para la vista previa. */
+    footer?: DirectoryCardFooter;
+  }>("/api/me", token);
 }
 
 export async function fetchAdminUsers(token: string) {

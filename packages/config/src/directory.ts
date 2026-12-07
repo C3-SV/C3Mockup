@@ -18,7 +18,18 @@ const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const EMAIL_PATTERN = /^[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/;
 const PHONE_PATTERN = /^\+?\d{7,15}$/;
 
-export const linkTypes = ["email", "whatsapp", "linkedin", "github", "website", "phone", "calendar", "custom"] as const;
+export const linkTypes = [
+  "email",
+  "whatsapp",
+  "linkedin",
+  "instagram",
+  "github",
+  "website",
+  "portfolio",
+  "phone",
+  "calendar",
+  "custom",
+] as const;
 export type LinkType = (typeof linkTypes)[number];
 
 export const membershipStatuses = ["active", "inactive"] as const;
@@ -35,12 +46,26 @@ export type CardLink = {
   visible: boolean;
 };
 
+/** Un solo tema: lo que cambia es el acento de la línea. Los documentos con `theme` se leen y se ignora ese campo. */
 export type CardAppearance = {
-  theme: "light";
   accent: LineKey;
 };
 
-export const DEFAULT_APPEARANCE: CardAppearance = { theme: "light", accent: "compite" };
+export const DEFAULT_APPEARANCE: CardAppearance = { accent: "compite" };
+
+/** Campos que el dueño puede cambiar desde su perfil. Todo lo demás (slug, publicación, cargo, rol…) es del admin. */
+export const OWNER_EDITABLE_FIELDS = ["displayName", "headline", "bio", "links", "accent"] as const;
+
+/** Solo los campos presentes en la petición: nunca el registro entero. */
+export type OwnerCardFields = {
+  displayName?: string;
+  headline?: string;
+  bio?: string;
+  links?: CardLink[];
+  accent?: LineKey;
+};
+
+export type OwnerCardResult = { ok: true; fields: OwnerCardFields } | { ok: false; errors: string[] };
 
 /** Único contrato que sale al navegador: sin correo de acceso, UID, rol ni memberId. */
 export type PublicMemberCard = {
@@ -179,9 +204,53 @@ export function validateMemberInput(input: unknown): MemberResult {
       bio,
       avatarUrl,
       links: links.links,
-      appearance: { theme: "light", accent },
+      appearance: { accent },
     },
   };
+}
+
+/**
+ * Edición propia de la tarjeta (PATCH de /api/me). Rechaza cualquier campo fuera de OWNER_EDITABLE_FIELDS y reutiliza
+ * los validadores del admin. A diferencia del alta, un acento vacío es error: no se sustituye en silencio por el por defecto.
+ */
+export function validateOwnerCardInput(input: unknown): OwnerCardResult {
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    return { ok: false, errors: ["Datos de la tarjeta no válidos."] };
+  }
+  const data = input as Record<string, unknown>;
+  const errors: string[] = [];
+  const fields: OwnerCardFields = {};
+
+  if (Object.keys(data).some((key) => !(OWNER_EDITABLE_FIELDS as readonly string[]).includes(key))) {
+    errors.push("Campo no permitido");
+  }
+  if (data.displayName !== undefined) {
+    const displayName = readText(data.displayName, MAX_NAME, true);
+    if (displayName === null) errors.push(`Nombre de presentación: obligatorio, máximo ${MAX_NAME} caracteres.`);
+    else fields.displayName = displayName;
+  }
+  if (data.headline !== undefined) {
+    const headline = readText(data.headline, MAX_HEADLINE, false);
+    if (headline === null) errors.push(`Titular: máximo ${MAX_HEADLINE} caracteres.`);
+    else fields.headline = headline;
+  }
+  if (data.bio !== undefined) {
+    const bio = readText(data.bio, MAX_BIO, false);
+    if (bio === null) errors.push(`Biografía: máximo ${MAX_BIO} caracteres.`);
+    else fields.bio = bio;
+  }
+  if (data.links !== undefined) {
+    const links = validateLinks(data.links);
+    if (links.ok) fields.links = links.links;
+    else errors.push(...links.errors);
+  }
+  if (data.accent !== undefined) {
+    const accent = lineKeys.find((key) => key === data.accent);
+    if (accent === undefined) errors.push("Color de acento no válido: compite, crea o conecta.");
+    else fields.accent = accent;
+  }
+
+  return errors.length > 0 ? { ok: false, errors } : { ok: true, fields };
 }
 
 /** Proyección pública: solo campos del contrato y solo enlaces visibles. Nunca copia el resto del registro. */
@@ -195,7 +264,7 @@ export function toPublicCard(card: PublicMemberCard): PublicMemberCard {
     bio: card.bio,
     avatarUrl: card.avatarUrl,
     links: card.links.filter((link) => link.visible),
-    appearance: card.appearance,
+    appearance: { accent: card.appearance.accent },
   };
 }
 
@@ -205,7 +274,7 @@ const isLinkType = (value: unknown): value is LinkType =>
   typeof value === "string" && (linkTypes as readonly string[]).includes(value);
 
 /** Texto recortado. Obligatorio: no vacío. Opcional: ausente vale "". Null si no cumple. */
-function readText(value: unknown, max: number, required: boolean): string | null {
+export function readText(value: unknown, max: number, required: boolean): string | null {
   if (isBlank(value)) {
     return required ? null : "";
   }
@@ -262,7 +331,7 @@ function toHref(type: LinkType, value: unknown): string | null {
 }
 
 /** https absoluta sin credenciales, dentro de MAX_URL. Devuelve la forma normalizada del navegador o null. */
-function normalizeHttpsUrl(value: unknown): string | null {
+export function normalizeHttpsUrl(value: unknown): string | null {
   if (typeof value !== "string") {
     return null;
   }

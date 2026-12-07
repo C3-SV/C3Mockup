@@ -141,6 +141,16 @@ describe("getPublishedCard", () => {
     expect(card?.avatarUrl).toBeNull();
   });
 
+  it("con clave de R2 pero base no https, conserva el avatar externo https", async () => {
+    vi.stubEnv("R2_PUBLIC_BASE_URL", "http://pub.example.dev");
+    store.docs.set("ana-lopez", storedCard({ avatar: { key: "members/m1/avatar-a.webp", contentType: "image/webp", sizeBytes: 1 } }));
+
+    const card = await getPublishedCard("ana-lopez");
+    vi.unstubAllEnvs();
+
+    expect(card?.avatarUrl).toBe("https://example.com/ana.jpg");
+  });
+
   it("un fallo de Firestore se propaga: no se convierte en null (y por tanto en 404)", async () => {
     store.fail = true;
 

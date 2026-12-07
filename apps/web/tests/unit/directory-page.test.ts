@@ -10,6 +10,9 @@ import type { PublicMemberCard } from "@c3/config";
 const found = vi.hoisted(() => ({ card: null as PublicMemberCard | null }));
 
 vi.mock("@/lib/directory", () => ({ getPublishedCard: async () => found.card }));
+vi.mock("@/lib/directory-footer-settings", () => ({
+  getDirectoryFooter: async () => ({ text: "Pie", ctaLabel: "Conoce C3", ctaUrl: "https://c3.com.sv", imageUrl: null }),
+}));
 vi.mock("next/navigation", () => ({
   notFound: () => {
     throw new Error("NEXT_HTTP_ERROR_FALLBACK;404");
@@ -30,7 +33,7 @@ const CARD: PublicMemberCard = {
   bio: "Biografía corta.",
   avatarUrl: "https://example.com/ana.jpg",
   links: [],
-  appearance: { theme: "light", accent: "crea" },
+  appearance: { accent: "crea" },
 };
 
 const params = () => Promise.resolve({ slug: SLUG });

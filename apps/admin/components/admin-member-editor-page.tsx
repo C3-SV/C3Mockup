@@ -8,6 +8,7 @@ import { createMember, fetchMember, publicMemberUrl, toCreatePayload, toUpdatePa
 import type { AdminFeedback, AdminMemberDetail, MemberDraft } from "@/lib/admin-types";
 import { useAdminData } from "./admin-provider";
 import { MemberForm } from "./admin-member-form";
+import { MemberPhotoSection } from "./member-photo-section";
 import { AdminMain, AdminTopbar } from "./admin-shell";
 import { ConfirmDialog, ErrorState, InlineFeedback, LoadingSkeleton } from "./admin-primitives";
 
@@ -203,6 +204,10 @@ export function AdminMemberEditorPage({ mode, memberId }: { mode: "create" | "ed
               onPublish={() => void setPublished(true)}
               onUnpublish={() => setUnpublishOpen(true)}
             />
+          ) : null}
+
+          {member ? (
+            <MemberPhotoSection memberId={member.id} name={member.fullName} externalUrl={member.card.avatarUrl} />
           ) : null}
 
           <Card className="p-5 sm:p-6">

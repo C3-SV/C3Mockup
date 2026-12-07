@@ -17,6 +17,7 @@ Monorepo de **c3.com.sv** (Competitive Coding Club · El Salvador). Este archivo
 | `packages/ui` | Componentes compartidos | Se reevalúa en el plan (ver `docs/superpowers/plans/`) |
 | `packages/config` | Tipos y datos compartidos | Sin cambios de diseño |
 | `firestore.rules` | Reglas de Firestore del Directorio: deny-all para clientes. Versionadas, **no desplegadas** (ver `docs/process/directorio-migracion.md`) | Sin cambios de diseño |
+| `apps/admin/lib/storage/` | Fotos del Directorio en Cloudflare R2: subida, procesado y presupuesto (ADR-0021; guía en `docs/process/directorio-r2.md`). Bucket público: nada privado | Sin cambios de diseño |
 | `docs/` | Toda la documentación viva | Ver §2 |
 
 ## 2. Dónde está cada cosa (léelo antes de actuar)

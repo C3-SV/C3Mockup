@@ -33,7 +33,7 @@ const ana: AdminMemberDetail = {
     bio: "",
     avatarUrl: null,
     links: [{ id: "l1", type: "email", label: "Correo", url: "mailto:ana@c3.com.sv", visible: true }],
-    appearance: { theme: "light", accent: "compite" },
+    appearance: { accent: "compite" },
     published: false,
     createdAt: "2026-12-01T00:00:00.000Z",
     updatedAt: "2026-12-02T00:00:00.000Z",
@@ -251,5 +251,20 @@ describe("edición de miembro", () => {
 
     expect(await screen.findByText("Miembro no encontrado.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Reintentar" })).toBeInTheDocument();
+  });
+});
+
+describe("foto en la ficha", () => {
+  it("en edición hay una sección Foto y el enlace externo se llama Foto externa (https)", async () => {
+    render(<AdminMemberEditorPage mode="edit" memberId="m-1" />);
+
+    expect(await screen.findByRole("heading", { name: "Foto" })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Foto externa (https)" })).toBeInTheDocument();
+  });
+
+  it("en alta todavía no hay foto que subir", () => {
+    render(<AdminMemberEditorPage mode="create" />);
+
+    expect(screen.queryByRole("heading", { name: "Foto" })).not.toBeInTheDocument();
   });
 });

@@ -1,7 +1,8 @@
 /*
- * Tarjeta pública de miembro (/directorio/[slug], Fase 1). Solo tokens --c3-*, sin hexadecimales. El color de línea
- * clasifica (franja y acento); el texto de Crea usa --c3-crea-texto, nunca el turquesa base. Sin animaciones: el
- * movimiento reducido no requiere reglas propias. El foco lo da la regla global :focus-visible (globals.css).
+ * Tarjeta pública de miembro, compartida por la web (/directorio/[slug]) y la vista previa del admin. Solo tokens
+ * --c3-*, sin hexadecimales. El color de línea clasifica (franja y acento); el texto de Crea usa --c3-crea-texto,
+ * nunca el turquesa base. Sin animaciones: el movimiento reducido no requiere reglas propias. El foco lo da la regla
+ * global :focus-visible de cada aplicación.
  */
 
 .c3-directorio {
@@ -109,9 +110,16 @@
   overflow-wrap: anywhere;
 }
 
+/* Mismo estilo que .c3-etiqueta (c3-public.css), para que la vista previa del admin no dependa de esa hoja. */
 .c3-directorio__cargo {
   margin: 0;
   color: var(--c3-directorio-texto-acento);
+  font-family: var(--c3-font-titulo);
+  font-size: var(--c3-etiqueta-size);
+  font-weight: var(--c3-etiqueta-weight);
+  line-height: var(--c3-etiqueta-lh);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
   overflow-wrap: anywhere;
 }
 
@@ -197,6 +205,12 @@
 
 .c3-directorio__pie-texto {
   margin: 0;
+}
+
+.c3-directorio__pie-imagen {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
 .c3-directorio__pie-enlace {

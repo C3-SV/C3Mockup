@@ -14,10 +14,34 @@ import type {
 
 export type Data = Record<string, unknown>;
 type StoredDoc = { data: Data; version: number };
-type Write = { type: "set"; path: string; data: Data } | { type: "delete"; path: string };
+type Write =
+  | { type: "set"; path: string; data: Data; merge: boolean }
+  | { type: "update"; path: string; data: Data }
+  | { type: "delete"; path: string };
 type CommitHook = (info: { transaction: number; attempt: number }) => Promise<void> | void;
 
 const MAX_ATTEMPTS = 5;
+/** Marca de FieldValue.increment: `increment(n)` devuelve { __increment: n } y se resuelve al confirmar. */
+const INCREMENT = "__increment";
+
+/** Igual que FieldValue.increment(n) del SDK, para los mocks que lo necesitan. */
+export function fieldIncrement(amount: number): Record<typeof INCREMENT, number> {
+  return { [INCREMENT]: amount };
+}
+
+function isIncrement(value: unknown): value is Record<typeof INCREMENT, number> {
+  return typeof value === "object" && value !== null && INCREMENT in value;
+}
+
+/** Sustituye las marcas de incremento por el valor guardado más el incremento, como hace Firestore al confirmar. */
+function resolveIncrements(data: Data, base: Data): Data {
+  return Object.fromEntries(
+    Object.entries(data).map(([key, value]) => [
+      key,
+      isIncrement(value) ? Number(base[key] ?? 0) + value[INCREMENT] : value,
+    ]),
+  );
+}
 
 class FakeDocRef implements EventStoreDocRef {
   constructor(
@@ -128,10 +152,24 @@ class FakeTransaction implements EventStoreTransaction {
     return snapshotOf(id, this.db.peek(path));
   }
 
-  set(ref: EventStoreDocRef, data: Data) {
-    assertNoUndefined(data, asFakeRef(ref).path);
-    this.writes.push({ type: "set", path: asFakeRef(ref).path, data: structuredClone(data) });
+  set(ref: EventStoreDocRef, data: Data, options?: { merge: true }) {
+    const path = asFakeRef(ref).path;
+    assertNoUndefined(data, path);
+    this.writes.push({ type: "set", path, data: structuredClone(data), merge: options?.merge === true });
     return this;
+  }
+
+  /** Como Firestore: solo actualiza campos del documento existente (la comprobación de existencia va al confirmar). */
+  update(ref: EventStoreDocRef, data: Data) {
+    const path = asFakeRef(ref).path;
+    assertNoUndefined(data, path);
+    this.writes.push({ type: "update", path, data: structuredClone(data) });
+    return this;
+  }
+
+  /** Equivalente a FieldValue.increment del SDK. */
+  increment(amount: number) {
+    return fieldIncrement(amount);
   }
 
   delete(ref: EventStoreDocRef) {
@@ -165,6 +203,12 @@ export class FakeFirestore implements EventStore {
   /** Intentos anulados por conflicto (y reintentados). */
   aborts = 0;
   beforeCommit?: CommitHook;
+
+  /** Referencia por ruta completa («colección/id»), como db.doc() del SDK. */
+  doc(path: string) {
+    const cut = path.lastIndexOf("/");
+    return new FakeDocRef(this, path.slice(0, cut), assertValidDocId(path.slice(cut + 1)));
+  }
 
   collection(collectionPath: string) {
     const all = new FakeQuery(this, collectionPath);
@@ -229,13 +273,22 @@ export class FakeFirestore implements EventStore {
   }
 
   private apply(transaction: number, writes: Write[]) {
+    // Un update sobre un documento inexistente anula la transacción entera: se comprueba antes de escribir nada.
     for (const write of writes) {
-      if (write.type === "set") {
-        this.docs.set(write.path, { data: write.data, version: ++this.clock });
-      } else {
+      if (write.type === "update" && !this.docs.has(write.path)) {
+        throw new Error(`Firestore no encuentra el documento ${write.path} para actualizarlo.`);
+      }
+    }
+    for (const write of writes) {
+      if (write.type === "delete") {
         this.docs.delete(write.path);
         this.tombstones.set(write.path, ++this.clock);
+        continue;
       }
+      // set sin merge reemplaza el documento; set con merge y update solo cambian los campos escritos.
+      const current = this.docs.get(write.path)?.data ?? {};
+      const base = write.type === "update" || (write.type === "set" && write.merge) ? current : {};
+      this.docs.set(write.path, { data: { ...base, ...resolveIncrements(write.data, base) }, version: ++this.clock });
     }
     // Una transacción de solo lectura no escribe nada: no cuenta como escritura efectiva.
     if (writes.length) {

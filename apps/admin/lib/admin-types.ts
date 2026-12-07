@@ -1,5 +1,7 @@
 import type { ComponentType } from "react";
 import type {
+  CardAppearance,
+  CardLink,
   EventAgendaStatus,
   EventModality,
   EventPagePublication,
@@ -39,6 +41,26 @@ export type AdminSession = {
   role: Role;
   /** Miembro vinculado a la cuenta; null mientras no tenga tarjeta. */
   memberId: string | null;
+};
+
+/** Datos del miembro que GET /api/me muestra a su dueño. Cargo y área los gestiona C3. */
+export type OwnMemberView = {
+  fullName: string;
+  position: string;
+  department: string;
+  membershipStatus: MembershipStatus;
+};
+
+/** Tarjeta propia tal como la devuelve GET /api/me: sin clave interna de la foto y con la URL ya resuelta. */
+export type OwnCardView = {
+  slug: string;
+  published: boolean;
+  displayName: string;
+  headline: string;
+  bio: string;
+  avatarUrl: string | null;
+  links: CardLink[];
+  appearance: CardAppearance;
 };
 
 /** Usuario tal como lo devuelve /api/users (sin UID). `id` es el correo normalizado. Tipo del repositorio. */
