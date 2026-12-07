@@ -1,13 +1,14 @@
 import "server-only";
 
 import { cert, getApp, getApps, initializeApp, type App, type ServiceAccount } from "firebase-admin/app";
-import { getAuth } from "firebase-admin/auth";
+import { FirebaseAuthError, getAuth, type DecodedIdToken } from "firebase-admin/auth";
 import { getFirestore, type Firestore } from "firebase-admin/firestore";
 import {
   defaultEvents,
   scheduleComparator,
   normalizeFirebasePrivateKey,
   type AdminEventRecord,
+  type Role,
 } from "@c3/config";
 import {
   ApiError,
@@ -20,6 +21,13 @@ import {
   updateEventFromPayload,
   upsertEventsWithPages,
 } from "./event-page-repository";
+import {
+  createUser,
+  listUsers,
+  resolveUserForAuth,
+  updateUser,
+  type PublicUser,
+} from "./users-repository";
 
 /**
  * HttpError es el mismo ApiError del repositorio: las rutas distinguen 400/401/403/409 con un solo instanceof y el
@@ -41,27 +49,6 @@ function readServiceAccount(): ServiceAccount | null {
     clientEmail,
     privateKey: normalizeFirebasePrivateKey(privateKey),
   };
-}
-
-function parseAllowedEmails() {
-  const raw = process.env.ADMIN_ALLOWED_EMAILS?.trim();
-  if (!raw) {
-    return [];
-  }
-
-  return raw
-    .split(/[,\s]+/)
-    .map((email) => email.trim().toLowerCase())
-    .filter(Boolean);
-}
-
-export function isAllowedAdminEmail(email: string) {
-  const allowedEmails = parseAllowedEmails();
-  if (!allowedEmails.length) {
-    return false;
-  }
-
-  return allowedEmails.includes(email.trim().toLowerCase());
 }
 
 function getAdminApp(): App {
@@ -91,7 +78,20 @@ export function getAdminFirestore() {
   return firestore;
 }
 
-export async function verifyAdminRequest(request: Request) {
+/** Identidad verificada y su usuario. Las rutas la usan; nunca se devuelve al navegador tal cual (sin UID). */
+export type AuthContext = {
+  uid: string;
+  email: string;
+  name: string;
+  picture: string;
+  role: Role;
+  /** Id del usuario en Firestore: su correo normalizado. */
+  userId: string;
+  memberId: string | null;
+};
+
+/** Token Bearer válido, no revocado y con correo verificado. No consulta Firestore. */
+export async function verifyAuthenticatedRequest(request: Request): Promise<DecodedIdToken & { email: string }> {
   const header = request.headers.get("authorization");
   const token = header?.startsWith("Bearer ") ? header.slice("Bearer ".length).trim() : "";
 
@@ -99,17 +99,52 @@ export async function verifyAdminRequest(request: Request) {
     throw new ApiError(401, "Missing authorization token.");
   }
 
-  const decoded = await getAuth(getAdminApp()).verifyIdToken(token);
+  let decoded: DecodedIdToken;
+  try {
+    // checkRevoked: una sesión cerrada o una cuenta deshabilitada deja de valer en la siguiente petición.
+    decoded = await getAuth(getAdminApp()).verifyIdToken(token, true);
+  } catch (error) {
+    if (error instanceof FirebaseAuthError) {
+      throw new ApiError(401, "Invalid or expired authorization token.");
+    }
+    throw error;
+  }
 
   if (!decoded.email) {
     throw new ApiError(403, "Google account email is required.");
   }
 
-  if (!isAllowedAdminEmail(decoded.email)) {
+  if (decoded.email_verified !== true) {
+    throw new ApiError(403, "Google account email must be verified.");
+  }
+
+  return { ...decoded, email: decoded.email };
+}
+
+/** Usuario activo en Firestore para la identidad verificada. El primer acceso vincula el UID (ver users-repository). */
+export async function verifyUserRequest(request: Request): Promise<AuthContext> {
+  const decoded = await verifyAuthenticatedRequest(request);
+  const user = await resolveUserForAuth(getAdminFirestore(), { uid: decoded.uid, email: decoded.email });
+
+  return {
+    uid: decoded.uid,
+    email: decoded.email,
+    name: decoded.name || user.displayName || decoded.email,
+    picture: decoded.picture || "",
+    role: user.role,
+    userId: user.email,
+    memberId: user.memberId,
+  };
+}
+
+export async function verifyAdminRequest(request: Request): Promise<AuthContext> {
+  const context = await verifyUserRequest(request);
+
+  if (context.role !== "admin") {
     throw new ApiError(403, "This account is not allowed to access the admin.");
   }
 
-  return decoded;
+  return context;
 }
 
 export type { AdminEventRecord };
@@ -161,4 +196,16 @@ export async function deleteAdminEvent(id: string) {
 
 export async function upsertAdminEvents(events: AdminEventRecord[]) {
   return upsertEventsWithPages(getAdminFirestore(), events);
+}
+
+export async function listAdminUsers(): Promise<PublicUser[]> {
+  return listUsers(getAdminFirestore());
+}
+
+export async function createAdminUser(actorEmail: string, input: unknown) {
+  return createUser(getAdminFirestore(), actorEmail, input);
+}
+
+export async function updateAdminUser(id: string, actorEmail: string, input: unknown) {
+  return updateUser(getAdminFirestore(), id, actorEmail, input);
 }

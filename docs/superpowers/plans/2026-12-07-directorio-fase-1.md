@@ -2,8 +2,8 @@
 
 Spec: `docs/superpowers/specs/2026-12-07-directorio-fase-1-design.md`. TDD en cada tarea; commits convencionales. Marcar al terminar.
 
-- [ ] T1 `packages/config`: tipos, constantes, `normalizeEmail`, `slugify`, validadores de enlaces/tarjeta/miembro/usuario + tests
-- [ ] T2 Admin: `users-repository` (vínculo transaccional, último admin), verificadores de auth (401/403, revoked, email_verified), `/api/session`, `/api/users`, `/api/me`; migrar rutas de eventos; eliminar `ADMIN_ALLOWED_EMAILS` + tests
+- [x] T1 `packages/config`: tipos, constantes, `normalizeEmail`, `slugify`, validadores de enlaces/tarjeta/miembro/usuario + tests
+- [x] T2 Admin: `users-repository` (vínculo transaccional, último admin), verificadores de auth (401/403, revoked, email_verified), `/api/session`, `/api/users`, `/api/me`; migrar rutas de eventos; eliminar `ADMIN_ALLOWED_EMAILS` + tests
 - [ ] T3 Script `init-admins` (dry-run/apply, idempotente, conflictos) + tests
 - [ ] T4 Admin UI: separar sesión de datos de eventos, guardas por rol, `/mi-perfil`, módulo Usuarios, navegación
 - [ ] T5 Admin: `members-repository` (miembro+usuario+tarjeta atómicos, publicar/despublicar), `/api/members*` + tests

@@ -1,0 +1,234 @@
+import type {
+  EventStore,
+  EventStoreDocRef,
+  EventStoreSnapshot,
+  EventStoreTransaction,
+} from "@/lib/event-page-repository";
+
+/**
+ * Firestore simulado en memoria para las pruebas de los repositorios del admin (eventos y usuarios). Cada
+ * transacción anota la versión de lo que lee y, al confirmar, si otra transacción cambió algo de eso, se anula y se
+ * reintenta (como el SDK de Firebase con contención). Las consultas se releen al confirmar. Igual que Firestore,
+ * exige leer antes de escribir y rechaza valores undefined. Nunca se usa un proyecto real (R3).
+ */
+
+export type Data = Record<string, unknown>;
+type StoredDoc = { data: Data; version: number };
+type Write = { type: "set"; path: string; data: Data } | { type: "delete"; path: string };
+type CommitHook = (info: { transaction: number; attempt: number }) => Promise<void> | void;
+
+const MAX_ATTEMPTS = 5;
+
+class FakeDocRef implements EventStoreDocRef {
+  constructor(
+    private readonly db: FakeFirestore,
+    readonly collectionPath: string,
+    readonly id: string,
+  ) {}
+
+  get path() {
+    return `${this.collectionPath}/${this.id}`;
+  }
+
+  /** Lectura suelta, fuera de transacción. */
+  async get(): Promise<EventStoreSnapshot> {
+    await Promise.resolve();
+    return snapshotOf(this.id, this.db.peek(this.path));
+  }
+}
+
+function assertNoUndefined(value: unknown, path: string): void {
+  if (value === undefined) {
+    throw new Error(`Firestore no admite undefined (${path}).`);
+  }
+  if (Array.isArray(value)) {
+    value.forEach((entry, index) => assertNoUndefined(entry, `${path}.${index}`));
+  } else if (value !== null && typeof value === "object") {
+    for (const [key, entry] of Object.entries(value)) {
+      assertNoUndefined(entry, `${path}.${key}`);
+    }
+  }
+}
+
+function snapshotOf(id: string, doc: StoredDoc | undefined): EventStoreSnapshot {
+  return {
+    id,
+    exists: doc !== undefined,
+    data: () => (doc ? structuredClone(doc.data) : undefined),
+  };
+}
+
+type FakeQuerySnapshot = { readonly empty: boolean; readonly docs: readonly EventStoreSnapshot[] };
+type Found = { id: string; path: string; doc: StoredDoc };
+
+function querySnapshotOf(found: Found[]): FakeQuerySnapshot {
+  return { empty: found.length === 0, docs: found.map(({ id, doc }) => snapshotOf(id, doc)) };
+}
+
+/** Qué documentos, y en qué versión, devolvió una consulta: si cambia, la lectura quedó obsoleta. */
+function signatureOf(found: Found[]) {
+  return JSON.stringify(found.map(({ path, doc }) => [path, doc.version]));
+}
+
+/** Colección con filtros de igualdad (`where(campo, "==", valor)`), los que usa el repositorio de usuarios. */
+export class FakeQuery {
+  constructor(
+    private readonly db: FakeFirestore,
+    readonly collectionPath: string,
+    private readonly filters: ReadonlyArray<{ field: string; value: unknown }> = [],
+  ) {}
+
+  where(field: string, _op: "==", value: unknown): FakeQuery {
+    return new FakeQuery(this.db, this.collectionPath, [...this.filters, { field, value }]);
+  }
+
+  async get(): Promise<FakeQuerySnapshot> {
+    await Promise.resolve();
+    return querySnapshotOf(this.db.matching(this));
+  }
+
+  accepts(data: Data) {
+    return this.filters.every(({ field, value }) => data[field] === value);
+  }
+}
+
+class FakeTransaction implements EventStoreTransaction {
+  readonly reads = new Map<string, number>();
+  /** Consultas leídas y lo que devolvieron: al confirmar se releen y, si cambió el resultado, se anula. */
+  readonly queries: Array<{ query: FakeQuery; signature: string }> = [];
+  readonly writes: Write[] = [];
+
+  constructor(private readonly db: FakeFirestore) {}
+
+  get(ref: EventStoreDocRef): Promise<EventStoreSnapshot>;
+  get(query: FakeQuery): Promise<FakeQuerySnapshot>;
+  async get(target: EventStoreDocRef | FakeQuery): Promise<EventStoreSnapshot | FakeQuerySnapshot> {
+    if (this.writes.length) {
+      throw new Error("Firestore exige ejecutar todas las lecturas antes de las escrituras.");
+    }
+    // Cede el turno: dos transacciones concurrentes intercalan sus lecturas como en la red.
+    await Promise.resolve();
+    if (target instanceof FakeQuery) {
+      const found = this.db.matching(target);
+      this.queries.push({ query: target, signature: signatureOf(found) });
+      return querySnapshotOf(found);
+    }
+    const { path, id } = asFakeRef(target);
+    if (!this.reads.has(path)) {
+      this.reads.set(path, this.db.versionOf(path));
+    }
+    return snapshotOf(id, this.db.peek(path));
+  }
+
+  set(ref: EventStoreDocRef, data: Data) {
+    assertNoUndefined(data, asFakeRef(ref).path);
+    this.writes.push({ type: "set", path: asFakeRef(ref).path, data: structuredClone(data) });
+    return this;
+  }
+
+  delete(ref: EventStoreDocRef) {
+    this.writes.push({ type: "delete", path: asFakeRef(ref).path });
+    return this;
+  }
+
+  isStale() {
+    return (
+      [...this.reads].some(([path, version]) => this.db.versionOf(path) !== version) ||
+      this.queries.some(({ query, signature }) => signatureOf(this.db.matching(query)) !== signature)
+    );
+  }
+}
+
+function asFakeRef(ref: EventStoreDocRef): FakeDocRef {
+  if (!(ref instanceof FakeDocRef)) {
+    throw new Error("Referencia ajena al Firestore simulado.");
+  }
+  return ref;
+}
+
+export class FakeFirestore implements EventStore {
+  private readonly docs = new Map<string, StoredDoc>();
+  private readonly tombstones = new Map<string, number>();
+  private clock = 0;
+  private transactions = 0;
+  /** Transacciones confirmadas que escribieron algo, con sus escrituras (cada una es atómica). */
+  readonly commits: Array<{ transaction: number; writes: Array<Pick<Write, "type" | "path">> }> = [];
+  /** Intentos anulados por conflicto (y reintentados). */
+  aborts = 0;
+  beforeCommit?: CommitHook;
+
+  collection(collectionPath: string) {
+    const all = new FakeQuery(this, collectionPath);
+    return {
+      doc: (id: string) => new FakeDocRef(this, collectionPath, id),
+      where: (field: string, op: "==", value: unknown) => all.where(field, op, value),
+      get: () => all.get(),
+    };
+  }
+
+  /** Documentos directos de la colección de la consulta que cumplen sus filtros, con su versión actual. */
+  matching(query: FakeQuery): Found[] {
+    const prefix = `${query.collectionPath}/`;
+    return [...this.docs.entries()]
+      .filter(
+        ([path, doc]) =>
+          path.startsWith(prefix) && !path.slice(prefix.length).includes("/") && query.accepts(doc.data),
+      )
+      .map(([path, doc]) => ({ id: path.slice(prefix.length), path, doc }));
+  }
+
+  async runTransaction<T>(fn: (tx: FakeTransaction) => Promise<T>): Promise<T> {
+    const transaction = ++this.transactions;
+    for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
+      const tx = new FakeTransaction(this);
+      // Si el callback lanza, la transacción se anula: no se aplica ninguna de sus escrituras.
+      const result = await fn(tx);
+      await this.beforeCommit?.({ transaction, attempt });
+      if (tx.isStale()) {
+        this.aborts += 1;
+        continue;
+      }
+      this.apply(transaction, tx.writes);
+      return result;
+    }
+    throw new Error("ABORTED: demasiada contención.");
+  }
+
+  versionOf(path: string) {
+    return this.docs.get(path)?.version ?? this.tombstones.get(path) ?? 0;
+  }
+
+  peek(path: string) {
+    return this.docs.get(path);
+  }
+
+  /** Escritura directa, fuera de transacción, para preparar escenarios (datos ya guardados). */
+  put(collectionPath: string, id: string, data: Data) {
+    this.docs.set(`${collectionPath}/${id}`, { data: structuredClone(data), version: ++this.clock });
+  }
+
+  read(collectionPath: string, id: string): Data | undefined {
+    const doc = this.docs.get(`${collectionPath}/${id}`);
+    return doc ? structuredClone(doc.data) : undefined;
+  }
+
+  ids(collectionPath: string) {
+    const prefix = `${collectionPath}/`;
+    return [...this.docs.keys()].filter((path) => path.startsWith(prefix)).map((path) => path.slice(prefix.length));
+  }
+
+  private apply(transaction: number, writes: Write[]) {
+    for (const write of writes) {
+      if (write.type === "set") {
+        this.docs.set(write.path, { data: write.data, version: ++this.clock });
+      } else {
+        this.docs.delete(write.path);
+        this.tombstones.set(write.path, ++this.clock);
+      }
+    }
+    // Una transacción de solo lectura no escribe nada: no cuenta como escritura efectiva.
+    if (writes.length) {
+      this.commits.push({ transaction, writes: writes.map(({ type, path }) => ({ type, path })) });
+    }
+  }
+}
