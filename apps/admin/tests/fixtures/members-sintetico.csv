@@ -1,0 +1,8 @@
+fullName,email,position,department,membershipStatus
+Ana Ejemplo,ana.ejemplo@example.com,Ingeniera de software,Compite,active
+"Luis Prueba, Jr.",luis.prueba@example.com,"Diseñador, UX",Crea,active
+Marta Muestra,marta.muestra@example.com,Analista,Conecta,inactive
+Ana Ejemplo,ana.ejemplo@example.com,Ingeniera de software,Compite,active
+Carla Demo,correo-invalido,Coordinadora,Compite,active
+Ana Ejemplo,ana2.ejemplo@example.com,Ingeniera,Compite,active
+Sin Cargo,sin.cargo@example.com,,Crea,active

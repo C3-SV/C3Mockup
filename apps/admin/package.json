@@ -11,7 +11,8 @@
     "test:watch": "vitest",
     "seed:events": "tsx scripts/seed-events.ts",
     "migrate:event-pages": "tsx scripts/migrate-event-pages.ts",
-    "init:admins": "tsx scripts/init-admins.ts"
+    "init:admins": "tsx scripts/init-admins.ts",
+    "import:members": "tsx scripts/import-members.ts"
   },
   "dependencies": {
     "@c3/config": "workspace:*",

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createUser, listUsers, resolveUserForAuth, updateUser } from "@/lib/users-repository";
 import { FakeFirestore, type Data } from "./helpers/fake-firestore";
 
@@ -8,6 +8,7 @@ import { FakeFirestore, type Data } from "./helpers/fake-firestore";
 
 const DENIED = "Esta cuenta no tiene acceso autorizado.";
 const LAST_ADMIN = "No puedes quitar al último administrador activo.";
+const MEMBER_INACTIVE = "La membresía está inactiva; reactívala desde Miembros.";
 const ACTOR = "chris@c3.com.sv";
 
 function seedUser(db: FakeFirestore, email: string, over: Data = {}) {
@@ -55,10 +56,23 @@ describe("resolveUserForAuth", () => {
     const db = new FakeFirestore();
     seedUser(db, "ana@c3.com.sv");
     await login(db, "uid-1", "ana@c3.com.sv");
+    const transaction = vi.spyOn(db, "runTransaction");
 
     await expect(login(db, "uid-2", "ana@c3.com.sv")).rejects.toMatchObject({ status: 403, message: DENIED });
     expect(db.read("users", "ana@c3.com.sv")).toMatchObject({ authUid: "uid-1" });
     expect(db.ids("authUids")).toEqual(["uid-1"]);
+    expect(transaction).not.toHaveBeenCalled();
+  });
+
+  it("un usuario ya vinculado entra sin abrir transacción: solo lee su documento", async () => {
+    const db = new FakeFirestore();
+    seedUser(db, "ana@c3.com.sv", { authUid: "uid-1", role: "admin" });
+    const transaction = vi.spyOn(db, "runTransaction");
+
+    const user = await login(db, "uid-1", "ana@c3.com.sv");
+
+    expect(user).toMatchObject({ authUid: "uid-1", role: "admin" });
+    expect(transaction).not.toHaveBeenCalled();
   });
 
   it("un UID ya reservado por otro usuario no se vincula a este", async () => {
@@ -217,6 +231,34 @@ describe("updateUser", () => {
       status: 400,
     });
     expect(db.read("users", "luis@c3.com.sv")).toMatchObject({ role: "member", authUid: null, memberId: null });
+  });
+
+  it("reactivar a un usuario cuya membresía está inactiva es un 409 y no escribe nada", async () => {
+    const db = new FakeFirestore();
+    seedUser(db, "ana@c3.com.sv", { status: "inactive", memberId: "m-1" });
+    db.put("members", "m-1", { membershipStatus: "inactive" });
+    const commits = db.commits.length;
+
+    await expect(updateUser(db, "ana@c3.com.sv", ACTOR, { status: "active" })).rejects.toMatchObject({
+      status: 409,
+      message: MEMBER_INACTIVE,
+    });
+    expect(db.read("users", "ana@c3.com.sv")).toMatchObject({ status: "inactive" });
+    expect(db.commits).toHaveLength(commits);
+  });
+
+  it("reactivar a un usuario con membresía activa, o sin membresía, sí se permite", async () => {
+    const db = new FakeFirestore();
+    seedUser(db, "ana@c3.com.sv", { status: "inactive", memberId: "m-1" });
+    db.put("members", "m-1", { membershipStatus: "active" });
+    seedUser(db, "luis@c3.com.sv", { status: "inactive" });
+
+    await expect(updateUser(db, "ana@c3.com.sv", ACTOR, { status: "active" })).resolves.toMatchObject({
+      status: "active",
+    });
+    await expect(updateUser(db, "luis@c3.com.sv", ACTOR, { status: "active" })).resolves.toMatchObject({
+      status: "active",
+    });
   });
 
   it("un usuario inexistente es un 404", async () => {

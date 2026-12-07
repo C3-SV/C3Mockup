@@ -16,6 +16,7 @@ Monorepo de **c3.com.sv** (Competitive Coding Club · El Salvador). Este archivo
 | `apps/admin` | Panel interno de eventos (Firebase) | **Fuera de alcance visual.** Solo CI y pruebas. Cambio funcional acotado para fichas por edición (ADR-0014): implementado en la rama `eventos-memorias`; pendiente de aprobación del responsable |
 | `packages/ui` | Componentes compartidos | Se reevalúa en el plan (ver `docs/superpowers/plans/`) |
 | `packages/config` | Tipos y datos compartidos | Sin cambios de diseño |
+| `firestore.rules` | Reglas de Firestore del Directorio: deny-all para clientes. Versionadas, **no desplegadas** (ver `docs/process/directorio-migracion.md`) | Sin cambios de diseño |
 | `docs/` | Toda la documentación viva | Ver §2 |
 
 ## 2. Dónde está cada cosa (léelo antes de actuar)

@@ -1,6 +1,5 @@
 import type { ComponentType } from "react";
 import type {
-  AdminEventRecord,
   EventAgendaStatus,
   EventModality,
   EventPagePublication,
@@ -9,7 +8,6 @@ import type {
   LineKey,
   LinkType,
   MembershipStatus,
-  PublicMemberCard,
   Role,
   UserStatus,
 } from "@c3/config";
@@ -43,55 +41,20 @@ export type AdminSession = {
   memberId: string | null;
 };
 
-/** Usuario tal como lo devuelve /api/users (sin UID). `id` es el correo normalizado. */
-export type AdminUser = {
-  id: string;
-  email: string;
-  displayName: string;
-  role: Role;
-  status: UserStatus;
-  linked: boolean;
-  memberId: string | null;
-  roleUpdatedAt: string | null;
-};
+/** Usuario tal como lo devuelve /api/users (sin UID). `id` es el correo normalizado. Tipo del repositorio. */
+export type { PublicUser as AdminUser } from "./users-repository";
 
 export type AdminUserCreateInput = { email: string; role: Role; displayName?: string };
 export type AdminUserUpdateInput = { role?: Role; status?: UserStatus; displayName?: string };
 
-/** Fila de GET /api/members. Sin UID: `linked` dice si la cuenta ya entró alguna vez. */
-export type AdminMemberListItem = {
-  id: string;
-  fullName: string;
-  department: string;
-  position: string;
-  membershipStatus: MembershipStatus;
-  email: string;
-  cardSlug: string;
-  published: boolean;
-  avatarUrl: string | null;
-  linked: boolean;
-};
+/** Fila de GET /api/members. Sin UID: `linked` dice si la cuenta ya entró alguna vez. Tipo del repositorio. */
+export type { MemberListItem as AdminMemberListItem } from "./members-repository";
 
 /** Tarjeta completa del detalle: lo público más su estado de publicación. Los enlaces están como se guardaron (href). */
-export type AdminMemberCard = PublicMemberCard & {
-  memberId: string;
-  published: boolean;
-  createdAt: string;
-  updatedAt: string;
-};
+export type { StoredMemberCard as AdminMemberCard } from "./members-repository";
 
-/** Detalle de GET y de las respuestas de alta y edición en /api/members. */
-export type AdminMemberDetail = {
-  id: string;
-  fullName: string;
-  department: string;
-  position: string;
-  membershipStatus: MembershipStatus;
-  email: string;
-  cardSlug: string;
-  card: AdminMemberCard;
-  user: { role: Role; status: UserStatus; linked: boolean } | null;
-};
+/** Detalle de GET y de las respuestas de alta y edición en /api/members. Tipo del repositorio. */
+export type { MemberDetail as AdminMemberDetail } from "./members-repository";
 
 /** Fila del editor de enlaces. `value` es lo que escribe el admin: un correo, un número o un enlace https. */
 export type CardLinkDraft = { id: string; type: LinkType; label: string; value: string; visible: boolean };
@@ -222,6 +185,3 @@ export type AdminStats = {
   openRegistrations: number;
   featured: number;
 };
-
-/** Registro del panel: la ficha lleva borradores y derechos (EventPage), no la proyección pública. */
-export type { AdminEventRecord };

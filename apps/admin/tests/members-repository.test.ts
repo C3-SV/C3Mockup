@@ -16,6 +16,7 @@ import { FakeFirestore } from "./helpers/fake-firestore";
 
 const ACTOR = "chris@c3.com.sv";
 const ANA = "ana@c3.com.sv";
+const LUIS = "luis@c3.com.sv";
 const CONFLICT_SLUG = "Ese enlace ya está en uso; elige otro.";
 
 const payload = (over: Record<string, unknown> = {}) => ({
@@ -131,6 +132,32 @@ describe("createMember", () => {
 
     expect(db.read("users", ANA)).toMatchObject({ role: "admin", status: "active", memberId: member.id });
     expect(member.user).toMatchObject({ role: "admin", status: "active" });
+  });
+
+  it("un alta con membresía inactiva crea al usuario inactivo, sin acceso", async () => {
+    const db = new FakeFirestore();
+
+    const member = await createMember(db, ACTOR, payload({ membershipStatus: "inactive" }));
+
+    expect(member.user).toMatchObject({ role: "member", status: "inactive" });
+    expect(db.read("users", ANA)).toMatchObject({ status: "inactive" });
+    await expect(resolveUserForAuth(db, { uid: "uid-ana", email: ANA })).rejects.toMatchObject({ status: 403 });
+  });
+
+  it("un usuario existente sin miembro toma el estado de la membresía si es miembro, pero no si es administrador", async () => {
+    const db = new FakeFirestore();
+    await createUser(db, ACTOR, { email: ANA, role: "member" });
+    await createUser(db, ACTOR, { email: LUIS, role: "admin" });
+
+    await createMember(db, ACTOR, payload({ membershipStatus: "inactive" }));
+    await createMember(
+      db,
+      ACTOR,
+      payload({ fullName: "Luis Mena", email: LUIS, slug: "luis-mena", membershipStatus: "inactive" }),
+    );
+
+    expect(db.read("users", ANA)).toMatchObject({ role: "member", status: "inactive" });
+    expect(db.read("users", LUIS)).toMatchObject({ role: "admin", status: "active" });
   });
 
   it("nombre sin caracteres útiles, slug inválido, enlace peligroso o campos no permitidos son un 400 sin escribir", async () => {
@@ -309,6 +336,18 @@ describe("lectura de miembros", () => {
 
   it("un miembro inexistente es un 404", async () => {
     await expect(getMember(new FakeFirestore(), "no-existe")).rejects.toMatchObject({ status: 404 });
+  });
+
+  it("un id que Firestore no admite (., .., __x__) es un 404 o un perfil vacío, nunca un error de Firestore", async () => {
+    const db = new FakeFirestore();
+    await createMember(db, ACTOR, payload());
+
+    for (const id of [".", "..", "__x__", "a/b"]) {
+      await expect(getMember(db, id), id).rejects.toMatchObject({ status: 404 });
+      await expect(updateMember(db, id, ACTOR, { published: true }), id).rejects.toMatchObject({ status: 404 });
+      expect(await getOwnMemberProfile(db, id), id).toBeNull();
+    }
+    expect(db.commits).toHaveLength(1);
   });
 
   it("el perfil propio solo contiene el miembro y la tarjeta del llamante", async () => {

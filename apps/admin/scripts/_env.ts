@@ -1,0 +1,69 @@
+import { existsSync, readFileSync } from "fs";
+import path from "path";
+
+import { normalizeFirebasePrivateKey } from "@c3/config";
+
+/**
+ * Entorno y credenciales compartidos por los scripts del admin. Las variables del entorno del proceso ganan sobre los
+ * archivos .env.local y .env (en el directorio actual y en apps/admin).
+ */
+
+function loadEnvFile(filePath: string) {
+  if (!existsSync(filePath)) {
+    return;
+  }
+
+  const contents = readFileSync(filePath, "utf8");
+  for (const line of contents.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("#")) {
+      continue;
+    }
+
+    const separatorIndex = trimmed.indexOf("=");
+    if (separatorIndex === -1) {
+      continue;
+    }
+
+    const key = trimmed.slice(0, separatorIndex).trim();
+    let value = trimmed.slice(separatorIndex + 1).trim();
+
+    if (
+      (value.startsWith('"') && value.endsWith('"')) ||
+      (value.startsWith("'") && value.endsWith("'"))
+    ) {
+      value = value.slice(1, -1);
+    }
+
+    if (process.env[key] === undefined) {
+      process.env[key] = value;
+    }
+  }
+}
+
+export function loadLocalEnv() {
+  const candidates = [
+    path.resolve(process.cwd(), ".env.local"),
+    path.resolve(process.cwd(), ".env"),
+    path.resolve(__dirname, "..", ".env.local"),
+    path.resolve(__dirname, "..", ".env"),
+  ];
+
+  for (const filePath of candidates) {
+    loadEnvFile(filePath);
+  }
+}
+
+export function readCredentials() {
+  const projectId = process.env.FIREBASE_PROJECT_ID?.trim();
+  const clientEmail = process.env.FIREBASE_CLIENT_EMAIL?.trim();
+  const privateKey = process.env.FIREBASE_PRIVATE_KEY?.trim();
+
+  if (!projectId || !clientEmail || !privateKey) {
+    throw new Error(
+      "Faltan FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL o FIREBASE_PRIVATE_KEY (en el entorno o en apps/admin/.env.local).",
+    );
+  }
+
+  return { projectId, clientEmail, privateKey: normalizeFirebasePrivateKey(privateKey) };
+}

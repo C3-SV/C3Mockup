@@ -37,6 +37,14 @@ class FakeDocRef implements EventStoreDocRef {
   }
 }
 
+/** Como Firestore: un id no puede ser vacío, «.», «..», contener «/» ni tener la forma reservada __x__. */
+function assertValidDocId(id: string): string {
+  if (id === "" || id === "." || id === ".." || id.includes("/") || /^__.*__$/.test(id)) {
+    throw new Error(`Firestore rechaza el id de documento «${id}».`);
+  }
+  return id;
+}
+
 function assertNoUndefined(value: unknown, path: string): void {
   if (value === undefined) {
     throw new Error(`Firestore no admite undefined (${path}).`);
@@ -162,7 +170,8 @@ export class FakeFirestore implements EventStore {
     const all = new FakeQuery(this, collectionPath);
     return {
       // Sin id, como en Firestore: id automático y único.
-      doc: (id?: string) => new FakeDocRef(this, collectionPath, id ?? `auto-${++this.autoIds}`),
+      doc: (id?: string) =>
+        new FakeDocRef(this, collectionPath, id === undefined ? `auto-${++this.autoIds}` : assertValidDocId(id)),
       where: (field: string, op: "==", value: unknown) => all.where(field, op, value),
       get: () => all.get(),
     };

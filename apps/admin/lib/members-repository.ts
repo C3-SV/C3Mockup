@@ -122,9 +122,12 @@ export type OwnMemberProfile = {
   >;
 };
 
+/** Ids de los documentos generados (alfanuméricos) más los de prueba. Firestore reserva __x__ y no admite «.» ni «..». */
+const MEMBER_ID = /^(?!__.*__$)[A-Za-z0-9_-]{1,40}$/;
+
 /** Id de la URL o del usuario: nunca un camino de Firestore. Lo que no sea un id válido no existe. */
 function memberRef(db: UserStore, id: string | null): UserStoreDocRef | null {
-  return id && !id.includes("/") ? db.collection(MEMBERS_COLLECTION).doc(id) : null;
+  return id !== null && MEMBER_ID.test(id) ? db.collection(MEMBERS_COLLECTION).doc(id) : null;
 }
 
 function readMember(snapshot: UserStoreSnapshot): StoredMember | null {
@@ -211,14 +214,20 @@ export async function createMember(db: UserStore, actorEmail: string, payload: u
       createdAt: now,
       updatedAt: now,
     };
+    // Un miembro sigue el estado de su membresía; un administrador conserva el suyo.
     const user: StoredUser = existing
-      ? { ...existing, memberId: newRef.id, updatedAt: now }
+      ? {
+          ...existing,
+          memberId: newRef.id,
+          status: existing.role === "member" ? member.membershipStatus : existing.status,
+          updatedAt: now,
+        }
       : {
           email,
           normalizedEmail: email,
           authUid: null,
           role: "member",
-          status: "active",
+          status: member.membershipStatus,
           memberId: newRef.id,
           displayName: member.fullName,
           createdAt: now,

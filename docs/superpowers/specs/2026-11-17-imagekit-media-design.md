@@ -16,7 +16,7 @@ Subir, reemplazar, eliminar y ordenar imágenes desde `admin.c3.com.sv` para por
 
 ## 2. Estado actual [V]
 
-- **Auth:** Firebase Auth con Google. `verifyAdminRequest` (`apps/admin/lib/firebase-admin.ts:94-113`) llama `verifyIdToken(token)` sin `checkRevoked` y compara el email con `ADMIN_ALLOWED_EMAILS` (`:58-65`). No hay roles. No hay `firestore.rules`, `storage.rules` ni `firebase.json` versionados.
+- **Auth:** Firebase Auth con Google. Estado al 2026-11-17: `verifyAdminRequest` (`apps/admin/lib/firebase-admin.ts:94-113`) llamaba `verifyIdToken(token)` sin `checkRevoked` y comparaba el email con `ADMIN_ALLOWED_EMAILS` (`:58-65`); no había roles. **Actualizado 2026-12-07:** el acceso se decide por `users/{email}` con rol (ADR-0020) y `ADMIN_ALLOWED_EMAILS` se retira en la migración. Hay `firestore.rules` versionado, sin desplegar. No hay `storage.rules` ni `firebase.json`.
 - **Sin subida de archivos.** La galería dice «Desde aquí no se suben archivos» (`apps/admin/components/admin-event-page-fields.tsx:801`). Firebase Storage no se usa; solo aparece la variable `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET` sin uso (`apps/admin/lib/firebase-client.ts:10`).
 - **Imágenes como URL.** Portada `cover: {url, alt}` (`packages/config/src/events.ts:58`) y galería `memory.gallery[]` `{url, alt, caption, rightsConfirmed}` embebida en el evento (`packages/config/src/event-page.ts`). El formulario no edita la portada (`apps/admin/lib/event-draft.ts:83-84,104-105`).
 - **Host restringido:** `C3_HOST = /(^|\.)c3\.com\.sv$/` (`packages/config/src/events.ts:172`), reutilizado por `readImageUrl` (`event-page.ts:270-291`). **Una URL de ImageKit se rechaza hoy.**

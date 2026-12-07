@@ -15,12 +15,14 @@ import { ApiError } from "./event-page-repository";
 
 const USERS_COLLECTION = "users";
 const AUTH_UIDS_COLLECTION = "authUids";
+const MEMBERS_COLLECTION = "members";
 
 const ROLES: readonly Role[] = ["admin", "member"];
 const STATUSES: readonly UserStatus[] = ["active", "inactive"];
 /** Mismo mensaje para todo rechazo de acceso: no revela si el correo existe ni por qué no entra. */
 const DENIED = "Esta cuenta no tiene acceso autorizado.";
 const NOT_FOUND = "Usuario no encontrado.";
+const MEMBER_INACTIVE = "La membresía está inactiva; reactívala desde Miembros.";
 
 export type StoredUser = {
   email: string;
@@ -148,26 +150,37 @@ function toPublicUser(user: StoredUser): PublicUser {
 // ---------------------------------------------------------------------------------------------------------
 
 /**
- * Resuelve el usuario de una identidad ya verificada. En el primer acceso vincula el UID (usuario + reserva
- * authUids/{uid}) en una transacción; en accesos posteriores con el mismo UID no escribe nada.
+ * Resuelve el usuario de una identidad ya verificada. El acceso habitual (UID ya vinculado) es una sola lectura; solo
+ * el primer acceso vincula el UID (usuario + reserva authUids/{uid}) en una transacción.
  */
 export async function resolveUserForAuth(db: UserStore, identity: AuthIdentity): Promise<StoredUser> {
   const email = normalizeEmail(identity.email);
   if (email === null) {
     throw new ApiError(403, DENIED);
   }
-  const now = new Date().toISOString();
+  const userRef = db.collection(USERS_COLLECTION).doc(email);
+  const user = readUser(await userRef.get());
+  if (!user || user.status !== "active") {
+    throw new ApiError(403, DENIED);
+  }
+  if (user.authUid === identity.uid) {
+    return user;
+  }
+  if (user.authUid !== null) {
+    throw new ApiError(403, DENIED);
+  }
 
+  const now = new Date().toISOString();
   return db.runTransaction(async (tx) => {
-    const userRef = db.collection(USERS_COLLECTION).doc(email);
-    const user = readUser(await tx.get(userRef));
-    if (!user || user.status !== "active") {
+    // Se relee dentro: otra petición pudo vincular el usuario entre la lectura de arriba y esta transacción.
+    const stored = readUser(await tx.get(userRef));
+    if (!stored || stored.status !== "active") {
       throw new ApiError(403, DENIED);
     }
-    if (user.authUid === identity.uid) {
-      return user;
+    if (stored.authUid === identity.uid) {
+      return stored;
     }
-    if (user.authUid !== null) {
+    if (stored.authUid !== null) {
       throw new ApiError(403, DENIED);
     }
 
@@ -177,7 +190,7 @@ export async function resolveUserForAuth(db: UserStore, identity: AuthIdentity):
       throw new ApiError(403, DENIED);
     }
 
-    const linked = { ...user, authUid: identity.uid, lastLoginAt: now, updatedAt: now };
+    const linked = { ...stored, authUid: identity.uid, lastLoginAt: now, updatedAt: now };
     tx.set(userRef, linked);
     tx.set(authRef, { email, createdAt: now });
     return linked;
@@ -258,6 +271,13 @@ export async function updateUser(
     }
     const next: StoredUser = { ...stored, ...changes, updatedAt: now };
 
+    if (next.status === "active" && stored.status !== "active" && stored.memberId) {
+      // Reactivar no salta la membresía: si está inactiva, se reactiva primero desde Miembros.
+      const member = await tx.get(db.collection(MEMBERS_COLLECTION).doc(stored.memberId));
+      if (member.exists && (member.data() as { membershipStatus: string }).membershipStatus === "inactive") {
+        throw new ApiError(409, MEMBER_INACTIVE);
+      }
+    }
     if (isActiveAdmin(stored) && !isActiveAdmin(next)) {
       const activeAdmins = db.collection(USERS_COLLECTION).where("role", "==", "admin").where("status", "==", "active");
       const otherAdmins = (await tx.get(activeAdmins)).docs.filter((doc) => doc.id !== email);

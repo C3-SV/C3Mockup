@@ -16,7 +16,6 @@ import {
   deleteEventWithPage,
   getStoredAdminEvent,
   listStoredAdminEvents,
-  parseStoredAdminEvent,
   toErrorBody,
   updateEventFromPayload,
   upsertEventsWithPages,
@@ -152,16 +151,6 @@ export async function verifyAdminRequest(request: Request): Promise<AuthContext>
   }
 
   return context;
-}
-
-export type { AdminEventRecord };
-
-/**
- * Lectura tolerante de un documento (ver parseStoredAdminEvent): la ficha se lee sin reloj, así un evento nunca
- * desaparece del admin porque su ficha dejó de validar con la fecha actual. Validar es cosa del guardado.
- */
-export function parseAdminEventDoc(id: string, data: Record<string, unknown>): AdminEventRecord | null {
-  return parseStoredAdminEvent(id, data);
 }
 
 /** Eventos incluidos en el código como registros administrativos. No tienen ficha (page): el admin la crea después. */

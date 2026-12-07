@@ -7,8 +7,8 @@ Spec: `docs/superpowers/specs/2026-12-07-directorio-fase-1-design.md`. TDD en ca
 - [x] T3 Script `init-admins` (dry-run/apply, idempotente, conflictos) + tests
 - [x] T4 Admin UI: separar sesión de datos de eventos, guardas por rol, `/mi-perfil`, módulo Usuarios, navegación
 - [x] T5 Admin: `members-repository` (miembro+usuario+tarjeta atómicos, publicar/despublicar), `/api/members*` + tests
-- [ ] T6 Admin UI: Miembros (lista, crear, editar, copiar enlace, publicar)
+- [x] T6 Admin UI: Miembros (lista, crear, editar, copiar enlace, publicar)
 - [x] T7 Web: `/directorio/[slug]`, tarjeta, metadata noindex, header X-Robots-Tag, error.tsx, tests + e2e
-- [ ] T8 Script `import-members` (CSV, dry-run) + fixture sintético + tests
-- [ ] T9 Docs: ADR 0020, `docs/process/directorio-migracion.md`, `PRODUCT.md`/AGENTS si aplica, `firestore.rules`, `.env.example`
-- [ ] T10 Verificación (lint, typecheck, test, build, e2e) y auditoría final (Ponytail)
+- [x] T8 Script `import-members` (CSV, dry-run) + fixture sintético + tests
+- [x] T9 Docs: ADR 0020, `docs/process/directorio-migracion.md`, `PRODUCT.md`/AGENTS si aplica, `firestore.rules`, `.env.example`
+- [x] T10 Verificación (lint, typecheck, test, build, e2e) y auditoría final (Ponytail)

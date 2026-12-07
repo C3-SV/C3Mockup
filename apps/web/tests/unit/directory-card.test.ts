@@ -114,6 +114,33 @@ describe("getPublishedCard", () => {
     expect(store.collections).toEqual([]);
   });
 
+  it("descarta enlaces visibles con un esquema no permitido (javascript:, http:)", async () => {
+    store.docs.set(
+      "ana-lopez",
+      storedCard({
+        links: [
+          { id: "web", type: "website", label: "Sitio", url: "https://ana.example.com", visible: true },
+          { id: "js", type: "custom", label: "Mal", url: "javascript:alert(1)", visible: true },
+          { id: "http", type: "website", label: "Sin cifrar", url: "http://ana.example.com", visible: true },
+          { id: "mail", type: "email", label: "Correo", url: "mailto:ana@example.com", visible: true },
+          { id: "tel", type: "phone", label: "Teléfono", url: "tel:+50371234567", visible: true },
+        ],
+      }),
+    );
+
+    const card = await getPublishedCard("ana-lopez");
+
+    expect(card?.links.map((link) => link.id)).toEqual(["web", "mail", "tel"]);
+  });
+
+  it("un avatar que no es https se devuelve como null", async () => {
+    store.docs.set("ana-lopez", storedCard({ avatarUrl: "http://example.com/ana.jpg" }));
+
+    const card = await getPublishedCard("ana-lopez");
+
+    expect(card?.avatarUrl).toBeNull();
+  });
+
   it("un fallo de Firestore se propaga: no se convierte en null (y por tanto en 404)", async () => {
     store.fail = true;
 
