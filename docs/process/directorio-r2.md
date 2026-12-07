@@ -169,3 +169,20 @@ No es necesario. La subida la hace el backend con las credenciales de R2. El nav
 - `storage:reconcile` (tarea P8) y su modo de aplicar cambios.
 - Limpieza de huérfanos. Hoy un fallo al borrar la foto anterior solo se registra en el log; decidir cómo se limpia queda pendiente.
 - Dominio propio para el bucket.
+
+## Prueba real pendiente (bloquea producción)
+
+Todas las pruebas de R2 de la fase 2 usan mocks. Antes de producción hay que ejecutar, **con autorización explícita del responsable**, una prueba contra el bucket real `c3-media`:
+
+1. Usar solo un prefijo de prueba (`test/`), nunca `members/` ni `brand/`, y nunca el bucket `munet-attachments`.
+2. Subir un objeto desechable, comprobar que `R2_PUBLIC_BASE_URL` + clave responde con `Cache-Control` y tipo WebP, y borrarlo en el mismo paso.
+3. Con un miembro de prueba (no real): subir foto por `POST /api/me/avatar`, reemplazarla, retirarla y verificar `GET /api/storage` (contador y huérfanos). Correr `storage:reconcile` en ensayo.
+4. Confirmar que `R2_*` no llega al bundle de la web (solo `R2_PUBLIC_BASE_URL`).
+5. Registrar el resultado en el ADR 0021 y marcar el pendiente en el plan.
+
+## Estado al cerrar la fase 2 y entrada de la Fase 3
+
+- Verificado: lint, typecheck, build, tests unitarios. e2e con 2 fallos ajenos (home, «Ir a la Copa»).
+- No verificado: R2 real, emulador de Firestore, build de Vercel con archivos fuera de `apps/admin` (tokens y CSS de `apps/web` importados por ruta relativa), reglas de Firestore desplegadas.
+- Limitación conocida: el presupuesto es del bucket, no de la cuenta de Cloudflare.
+- Fase 3 parte del tag `directorio-fase-2-completa`: vCard, QR, compartir, mensajes, orden de acciones. Tomar de nuevo la lista de «Fase 3» de arriba y abrir spec y plan nuevos.
