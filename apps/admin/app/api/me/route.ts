@@ -1,12 +1,18 @@
 import { NextResponse } from "next/server";
-import { HttpError, verifyUserRequest } from "@/lib/firebase-admin";
+import { getAdminOwnMemberProfile, HttpError, verifyUserRequest } from "@/lib/firebase-admin";
 
-// Identidad del llamante. El registro de miembro y su tarjeta se añaden cuando existan sus repositorios.
+// Identidad del llamante y, si tiene ficha, su propio miembro y tarjeta. Nunca datos de otro miembro.
 export async function GET(request: Request) {
   try {
     const { email, name, picture, role, memberId } = await verifyUserRequest(request);
+    const profile = await getAdminOwnMemberProfile(memberId);
 
-    return NextResponse.json({ ok: true, user: { email, name, picture, role, memberId } });
+    return NextResponse.json({
+      ok: true,
+      user: { email, name, picture, role, memberId },
+      member: profile?.member ?? null,
+      card: profile?.card ?? null,
+    });
   } catch (error) {
     if (error instanceof HttpError) {
       return NextResponse.json({ ok: false, message: error.message }, { status: error.status });

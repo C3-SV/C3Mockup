@@ -83,7 +83,8 @@ export interface UserStoreTransaction {
 }
 
 export interface UserStore {
-  collection(path: string): UserStoreQuery & { doc(id: string): UserStoreDocRef };
+  /** Sin id, `doc()` da una referencia con id automático (como Firestore). */
+  collection(path: string): UserStoreQuery & { doc(id?: string): UserStoreDocRef };
   runTransaction<T>(fn: (tx: UserStoreTransaction) => Promise<T>): Promise<T>;
 }
 
@@ -91,9 +92,10 @@ export interface UserStore {
 // Validación de entrada (sin asignación masiva: solo los campos de la lista)
 // ---------------------------------------------------------------------------------------------------------
 
-function readPayload(payload: unknown, allowed: readonly string[]): Record<string, unknown> {
+/** Compartido con members-repository: el cuerpo debe ser un objeto y solo puede traer campos de la lista. */
+export function readPayload(payload: unknown, allowed: readonly string[]): Record<string, unknown> {
   if (typeof payload !== "object" || payload === null || Array.isArray(payload)) {
-    throw new ApiError(400, "El usuario debe enviarse como un objeto JSON.");
+    throw new ApiError(400, "Los datos deben enviarse como un objeto JSON.");
   }
   const input = payload as Record<string, unknown>;
   const unknownField = Object.keys(input).find((key) => !allowed.includes(key));
@@ -124,7 +126,7 @@ function readDisplayName(value: unknown): string {
 
 const isActiveAdmin = (user: Pick<StoredUser, "role" | "status">) => user.role === "admin" && user.status === "active";
 
-function readUser(snapshot: UserStoreSnapshot): StoredUser | null {
+export function readUser(snapshot: UserStoreSnapshot): StoredUser | null {
   return snapshot.exists ? (snapshot.data() as StoredUser) : null;
 }
 

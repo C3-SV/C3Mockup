@@ -39,6 +39,9 @@ import { GET as eventsGET, POST as eventsPOST } from "@/app/api/events/route";
 import { GET as sessionGET } from "@/app/api/session/route";
 import { PATCH as userPATCH } from "@/app/api/users/[id]/route";
 import { GET as usersGET, POST as usersPOST } from "@/app/api/users/route";
+import { GET as membersGET, POST as membersPOST } from "@/app/api/members/route";
+import { GET as memberGET, PATCH as memberPATCH } from "@/app/api/members/[id]/route";
+import { createMember, updateMember } from "@/lib/members-repository";
 import { verifyAdminRequest, verifyAuthenticatedRequest, verifyUserRequest } from "@/lib/firebase-admin";
 
 /** El SDK construye sus errores con (prefijo, código, mensaje); el constructor público no está tipado así. */
@@ -83,6 +86,20 @@ function request(path: string, init: { method?: string; token?: string; body?: u
 }
 
 const userRoute = (id: string) => ({ params: Promise.resolve({ id }) });
+const memberRoute = (id: string) => ({ params: Promise.resolve({ id }) });
+
+const memberInput = (email: string, fullName: string) => ({
+  fullName,
+  email,
+  position: "Ingeniera",
+  department: "Compite",
+  membershipStatus: "active",
+  headline: "",
+  bio: "",
+  avatarUrl: null,
+  links: [],
+  accent: "compite",
+});
 
 beforeAll(() => {
   // setup.ts borra las credenciales; el cliente simulado solo necesita que existan.
@@ -197,7 +214,7 @@ describe("rutas", () => {
     });
   });
 
-  it("/api/me devuelve la identidad del llamante", async () => {
+  it("/api/me devuelve la identidad del llamante; sin miembro vinculado (o sin su ficha), miembro y tarjeta son null", async () => {
     seedUser("miembro@c3.com.sv", { memberId: "m-1" });
     signIn("tok-m", "uid-m", "miembro@c3.com.sv", { name: "Miembro" });
 
@@ -207,7 +224,38 @@ describe("rutas", () => {
     expect(await response.json()).toEqual({
       ok: true,
       user: { email: "miembro@c3.com.sv", name: "Miembro", picture: "", role: "member", memberId: "m-1" },
+      member: null,
+      card: null,
     });
+  });
+
+  it("/api/me devuelve solo el miembro y la tarjeta del llamante, nunca los de otro", async () => {
+    const ana = await createMember(sdk.db, "admin@c3.com.sv", memberInput("ana@c3.com.sv", "Ana Perez"));
+    await createMember(sdk.db, "admin@c3.com.sv", memberInput("luis@c3.com.sv", "Luis Mena"));
+    await updateMember(sdk.db, ana.id, "admin@c3.com.sv", { published: true });
+    signIn("tok-a", "uid-a", "ana@c3.com.sv", { name: "Ana" });
+
+    const response = await meGET(request("/api/me", { token: "tok-a" }));
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body).toEqual({
+      ok: true,
+      user: { email: "ana@c3.com.sv", name: "Ana", picture: "", role: "member", memberId: ana.id },
+      member: { fullName: "Ana Perez", position: "Ingeniera", department: "Compite", membershipStatus: "active" },
+      card: {
+        slug: "ana-perez",
+        published: true,
+        displayName: "Ana Perez",
+        headline: "",
+        bio: "",
+        avatarUrl: null,
+        links: [],
+        appearance: { theme: "light", accent: "compite" },
+      },
+    });
+    expect(JSON.stringify(body)).not.toContain("Luis");
+    expect(JSON.stringify(body)).not.toContain("uid-a");
   });
 
   it("un miembro recibe 403 en eventos y usuarios, y nada cambia", async () => {
@@ -263,5 +311,61 @@ describe("rutas", () => {
     );
     expect(demoted.status).toBe(409);
     expect(await demoted.json()).toEqual({ ok: false, message: "No puedes quitar al último administrador activo." });
+  });
+
+  it("un miembro recibe 403 en /api/members y su tarjeta no cambia", async () => {
+    const member = await createMember(sdk.db, "admin@c3.com.sv", memberInput("miembro@c3.com.sv", "Miembro Uno"));
+    signIn("tok-m", "uid-m", "miembro@c3.com.sv");
+
+    expect((await membersGET(request("/api/members", { token: "tok-m" }))).status).toBe(403);
+    expect(
+      (
+        await membersPOST(
+          request("/api/members", { method: "POST", token: "tok-m", body: memberInput("otro@c3.com.sv", "Otra") }),
+        )
+      ).status,
+    ).toBe(403);
+    const detail = request(`/api/members/${member.id}`, { token: "tok-m" });
+    expect((await memberGET(detail, memberRoute(member.id))).status).toBe(403);
+    expect(
+      (
+        await memberPATCH(
+          request(`/api/members/${member.id}`, { method: "PATCH", token: "tok-m", body: { published: true } }),
+          memberRoute(member.id),
+        )
+      ).status,
+    ).toBe(403);
+    expect(sdk.db.ids("members")).toEqual([member.id]);
+    expect(sdk.db.read("memberCards", "miembro-uno")).toMatchObject({ published: false });
+  });
+
+  it("un administrador da de alta, edita y lista miembros; el UID nunca aparece y los campos ajenos son 400", async () => {
+    seedUser("admin@c3.com.sv", { role: "admin" });
+    signIn("tok-a", "uid-a", "admin@c3.com.sv");
+
+    const created = await membersPOST(
+      request("/api/members", { method: "POST", token: "tok-a", body: memberInput("ana@c3.com.sv", "Ana Perez") }),
+    );
+    expect(created.status).toBe(201);
+    const { member } = await created.json();
+
+    const rejected = await memberPATCH(
+      request(`/api/members/${member.id}`, { method: "PATCH", token: "tok-a", body: { slug: "otra" } }),
+      memberRoute(member.id),
+    );
+    expect(rejected.status).toBe(400);
+    expect(await rejected.json()).toEqual({ ok: false, message: "Campo no permitido: slug." });
+
+    const published = await memberPATCH(
+      request(`/api/members/${member.id}`, { method: "PATCH", token: "tok-a", body: { published: true } }),
+      memberRoute(member.id),
+    );
+    expect(published.status).toBe(200);
+
+    const list = await membersGET(request("/api/members", { token: "tok-a" }));
+    const listBody = await list.json();
+    expect(list.status).toBe(200);
+    expect(listBody.members).toEqual([expect.objectContaining({ id: member.id, published: true, linked: false })]);
+    expect(JSON.stringify(listBody)).not.toContain("uid-a");
   });
 });

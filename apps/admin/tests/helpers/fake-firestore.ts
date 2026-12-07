@@ -150,6 +150,7 @@ export class FakeFirestore implements EventStore {
   private readonly docs = new Map<string, StoredDoc>();
   private readonly tombstones = new Map<string, number>();
   private clock = 0;
+  private autoIds = 0;
   private transactions = 0;
   /** Transacciones confirmadas que escribieron algo, con sus escrituras (cada una es atómica). */
   readonly commits: Array<{ transaction: number; writes: Array<Pick<Write, "type" | "path">> }> = [];
@@ -160,7 +161,8 @@ export class FakeFirestore implements EventStore {
   collection(collectionPath: string) {
     const all = new FakeQuery(this, collectionPath);
     return {
-      doc: (id: string) => new FakeDocRef(this, collectionPath, id),
+      // Sin id, como en Firestore: id automático y único.
+      doc: (id?: string) => new FakeDocRef(this, collectionPath, id ?? `auto-${++this.autoIds}`),
       where: (field: string, op: "==", value: unknown) => all.where(field, op, value),
       get: () => all.get(),
     };

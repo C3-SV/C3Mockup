@@ -22,6 +22,13 @@ import {
   upsertEventsWithPages,
 } from "./event-page-repository";
 import {
+  createMember,
+  getMember,
+  getOwnMemberProfile,
+  listMembers,
+  updateMember,
+} from "./members-repository";
+import {
   createUser,
   listUsers,
   resolveUserForAuth,
@@ -208,4 +215,25 @@ export async function createAdminUser(actorEmail: string, input: unknown) {
 
 export async function updateAdminUser(id: string, actorEmail: string, input: unknown) {
   return updateUser(getAdminFirestore(), id, actorEmail, input);
+}
+
+export async function listAdminMembers() {
+  return listMembers(getAdminFirestore());
+}
+
+export async function createAdminMember(actorEmail: string, input: unknown) {
+  return createMember(getAdminFirestore(), actorEmail, input);
+}
+
+export async function getAdminMember(id: string) {
+  return getMember(getAdminFirestore(), id);
+}
+
+export async function updateAdminMember(id: string, actorEmail: string, input: unknown) {
+  return updateMember(getAdminFirestore(), id, actorEmail, input);
+}
+
+/** Perfil propio del llamante: el memberId viene del contexto verificado, nunca del cliente. */
+export async function getAdminOwnMemberProfile(memberId: string | null) {
+  return getOwnMemberProfile(getAdminFirestore(), memberId);
 }
