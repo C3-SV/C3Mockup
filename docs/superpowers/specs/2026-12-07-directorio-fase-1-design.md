@@ -58,7 +58,7 @@ Enlaces: tipos `email|whatsapp|linkedin|github|website|phone|calendar|custom`; m
 
 ## 6. Migración de `ADMIN_ALLOWED_EMAILS`
 
-Script `apps/admin/scripts/init-admins.ts`: dry-run por defecto, `--apply` escribe, idempotente, no sobrescribe silenciosamente (reporta conflictos), exige `--project` igual al `FIREBASE_PROJECT_ID` y `--i-know-this-is-production` si el id contiene `prod`/coincide con producción configurada. Admins iniciales: `chris.marroquin2309@gmail.com`, `competitivecodingclub.sv@gmail.com` (datos del script, no lista de autorización). El código ya no lee la variable. Secuencia de producción en `docs/process/directorio-migracion.md`.
+Script `apps/admin/scripts/init-admins.ts`: dry-run por defecto, `--apply` escribe, idempotente, no sobrescribe silenciosamente (reporta conflictos), exige `--project` igual al `FIREBASE_PROJECT_ID` y `--confirm-production` si el id contiene `prod`/coincide con producción configurada. Admins iniciales: `chris.marroquin2309@gmail.com`, `competitivecodingclub.sv@gmail.com` (datos del script, no lista de autorización). El código ya no lee la variable. Secuencia de producción en `docs/process/directorio-migracion.md`.
 
 ## 7. Fuera de alcance (Fases 2 y 3)
 
