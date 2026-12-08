@@ -10,7 +10,8 @@ import type { AdminSession } from "@/lib/admin-types";
 import { PageHeader, type BreadcrumbItem } from "./admin-primitives";
 
 function isActiveRoute(pathname: string, href: string) {
-  if (href === "/admin") {
+  // /mi-perfil tiene una subruta propia (conexiones): sin coincidencia exacta, las dos entradas quedarían activas.
+  if (href === "/admin" || href === "/mi-perfil") {
     return pathname === href;
   }
 
