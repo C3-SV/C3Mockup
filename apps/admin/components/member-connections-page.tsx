@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Button, Card } from "@c3/ui";
+import { Badge, Button, Card } from "@c3/ui";
 import {
   deleteOwnConnectionApi,
   fetchOwnConnections,
@@ -9,7 +9,7 @@ import {
   type OwnConnectionView,
 } from "@/lib/admin-api";
 import { useAdminData } from "./admin-provider";
-import { AdminMain } from "./admin-shell";
+import { AdminMain, AdminTopbar } from "./admin-shell";
 import { EmptyState, ErrorState, LoadingSkeleton } from "./admin-primitives";
 
 /** Bandeja privada de conexiones. Sin refresco en segundo plano; carga páginas de 20 mensajes. */
@@ -78,11 +78,15 @@ export function MemberConnectionsPage() {
     } finally { setWorkingId(""); }
   }
 
+  const unread = messages.filter((message) => !message.readAt).length;
+
   return (
     <AdminMain>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight text-ink">Mis conexiones</h1>
-      </div>
+      <AdminTopbar
+        breadcrumbs={[{ label: "Mi espacio" }, { label: "Mis conexiones" }]}
+        title="Mis conexiones"
+        description={unread > 0 ? `${unread} ${unread === 1 ? "mensaje nuevo" : "mensajes nuevos"} sin leer.` : undefined}
+      />
       <p className="text-sm text-muted">Los mensajes y la información que comparten contigo se eliminan después de 180 días.</p>
       {error ? <ErrorState description={error} onRetry={() => void load()} /> : null}
       {loading && messages.length === 0 ? <Card className="grid gap-3 p-6"><LoadingSkeleton className="h-24 w-full" /></Card> : null}
@@ -91,7 +95,7 @@ export function MemberConnectionsPage() {
         {messages.map((message) => (
           <Card key={message.id} className="grid gap-4 p-5 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold text-ink">{message.readAt ? "Mensaje recibido" : "Mensaje nuevo"}</h2>
+              <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">{message.readAt ? "Mensaje recibido" : <Badge tone="brand">Nuevo</Badge>}</h2>
               <time className="text-xs text-muted" dateTime={message.createdAt}>{new Date(message.createdAt).toLocaleString("es-SV")}</time>
             </div>
             <div className="grid gap-2">
