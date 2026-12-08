@@ -34,3 +34,6 @@ import { afterEach } from "vitest";
 afterEach(() => {
   cleanup();
 });
+
+// Las pruebas ejercitan sesiones de miembros: el interruptor de lanzamiento está abierto salvo que una prueba lo cierre.
+process.env.DIRECTORY_MEMBER_ACCESS = "enabled";

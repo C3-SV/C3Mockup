@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { FiArrowLeft, FiSave, FiStar, FiTrash2 } from "react-icons/fi";
 import { Badge, Button, Card, Field, Input, Select, Textarea, cn } from "@c3/ui";
 import {
@@ -22,6 +22,7 @@ import type { EventDraft, EventPageDraft } from "@/lib/admin-types";
 import { coverDraftErrors, normalizeDraft, validatePageDraft } from "@/lib/event-draft";
 import { DeleteEventDialog, EventLineChip, EventStatusBadge } from "./admin-events";
 import { EventPageFields } from "./admin-event-page-fields";
+import { FormSection } from "./admin-primitives";
 
 function slugify(value: string) {
   return value
@@ -82,16 +83,6 @@ function describeSaveFailure(error: unknown): { alert: SubmitAlert; fieldErrors:
     return { alert: { title: "No se guardó el evento.", detail: "Revisa los campos marcados." }, fieldErrors };
   }
   return { alert: { title: "No se guardó el evento.", detail: message }, fieldErrors };
-}
-
-/** Bloque del formulario: encabezado sobrio y campos en rejilla. */
-function FormSection({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="grid gap-4">
-      <h2 className="text-sm font-semibold text-ink">{title}</h2>
-      {children}
-    </section>
-  );
 }
 
 export function EventForm({

@@ -6,6 +6,7 @@
 @import "./ds/line-pages.css" layer(components);
 @import "./ds/empieza-en-c3.css" layer(components);
 @import "./ds/event-detail.css" layer(components);
+@import "../../../packages/ui/src/directory/directory.css" layer(components);
 /* Sin capa: el movimiento reducido debe sobreescribir la utilidad scroll-smooth de Tailwind. */
 @import "./ds/legal.css";
 /* Sin capa: el destacado rotativo debe ganar a los encabezados globales del DS (ADR-0011). */

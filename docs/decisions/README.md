@@ -21,6 +21,10 @@ Una decisión por archivo: `NNNN-titulo.md`. Estado: `propuesta`, `aceptada`, `r
 | [0017](0017-titulos-sin-punto-final.md) | 2026-11-17 | Los títulos no llevan punto final | aceptada |
 | [0018](0018-fotos-de-edicion-y-host-libre.md) | 2026-11-17 | Fotos de la edición fuera de la memoria (`page.gallery`, máx. 20) y host libre por https para imágenes | aceptada |
 | [0019](0019-regla-unica-de-tiempo-y-event-jsonld.md) | 2026-11-17 | Regla única de tiempo (El Salvador, 24:00 del último día), canonical sin barra, Event JSON-LD verificado y campos de logística | aceptada (en rama) |
+| [0020](0020-directorio-usuarios-roles-y-tarjetas.md) | 2026-12-07 | Directorio: usuarios y roles en Firestore, miembros y tarjetas públicas por enlace (amplía ADR-0003) | propuesta (pendiente de aprobación del responsable) |
+| [0021](0021-directorio-fase-2-r2-autogestion.md) | 2026-12-07 | Directorio fase 2: autogestión, un tema con tres acentos y R2 como almacenamiento de medios (amplía ADR-0020) | propuesta (pendiente de aprobación del responsable) |
+| [0022](0022-directorio-networking-retencion.md) | 2026-12-07 | Directorio fase 3: acciones de networking, bandeja privada y retención | propuesta (pendiente de aprobación del responsable) |
+| [0023](0023-directorio-acceso-anticipado-e-importacion.md) | 2026-12-07 | Directorio: acceso anticipado restringido (interruptor) e importación segura | propuesta (pendiente de aprobación del responsable) |
 
 ## Plantilla
 

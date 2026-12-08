@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { FiLogOut, FiMenu } from "react-icons/fi";
 import { Button, cn } from "@c3/ui";
-import { adminModules } from "@/lib/admin-navigation";
+import { navigationFor } from "@/lib/admin-navigation";
 import type { AdminSession } from "@/lib/admin-types";
 import { PageHeader, type BreadcrumbItem } from "./admin-primitives";
 
@@ -59,7 +59,7 @@ function SidebarContent({
       </div>
 
       <nav aria-label="Principal" className="flex-1 space-y-1 p-3">
-        {adminModules.map((item) => {
+        {navigationFor(session.role).map((item) => {
           const Icon = item.icon;
           const active = isActiveRoute(pathname, item.href);
 

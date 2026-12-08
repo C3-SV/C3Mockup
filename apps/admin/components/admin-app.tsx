@@ -1,67 +1,29 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { FiAlertCircle, FiLogIn } from "react-icons/fi";
-import { Button, Card } from "@c3/ui";
+import { useEffect, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
 import { useAdminData } from "./admin-provider";
 import { AdminShell } from "./admin-shell";
+import { AdminAuthGate } from "./admin-auth-gate";
 import { InlineFeedback, LoadingSkeleton } from "./admin-primitives";
 
-function CenteredScreen({ children }: { children: ReactNode }) {
-  return <div className="flex min-h-screen items-center justify-center px-4 py-10">{children}</div>;
-}
+/** Solo el rol admin ve el panel. Un miembro va a su perfil y, mientras tanto, no se muestra nada del panel. */
+function AdminOnly({ children }: { children: ReactNode }) {
+  const router = useRouter();
+  const { session, feedback, signOut } = useAdminData();
+  const isMember = session !== null && session.role !== "admin";
 
-export function AdminApp({ children }: { children: ReactNode }) {
-  const { firebaseReady, authState, feedback, session, signIn, signOut } = useAdminData();
+  useEffect(() => {
+    if (isMember) {
+      router.replace("/mi-perfil");
+    }
+  }, [isMember, router]);
 
-  if (!firebaseReady || authState === "config-missing") {
+  if (!session || isMember) {
     return (
-      <CenteredScreen>
-        <Card className="w-full max-w-md space-y-3 p-6">
-          <div className="flex items-center gap-2 text-danger">
-            <FiAlertCircle aria-hidden="true" />
-            <h1 className="text-base font-semibold text-ink">Falta configurar Firebase</h1>
-          </div>
-          <p className="text-sm text-muted">
-            Completa las variables <code>NEXT_PUBLIC_FIREBASE_*</code> de <code>apps/admin/.env.example</code> y
-            vuelve a intentar.
-          </p>
-        </Card>
-      </CenteredScreen>
-    );
-  }
-
-  if (authState === "loading") {
-    return (
-      <CenteredScreen>
-        <Card className="w-full max-w-sm space-y-3 p-6">
-          <LoadingSkeleton className="h-5 w-40" />
-          <LoadingSkeleton className="h-4 w-full" />
-        </Card>
-      </CenteredScreen>
-    );
-  }
-
-  if (authState === "unauthenticated" || !session) {
-    return (
-      <CenteredScreen>
-        <Card className="w-full max-w-sm space-y-6 p-8">
-          <div className="space-y-1.5">
-            <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-brand text-sm font-bold text-white">
-              C3
-            </span>
-            <h1 className="pt-3 text-xl font-semibold text-ink">Panel administrativo</h1>
-            <p className="text-sm text-muted">Inicia sesión con tu cuenta de Google autorizada.</p>
-          </div>
-
-          <InlineFeedback feedback={feedback} />
-
-          <Button onClick={signIn} className="w-full">
-            <FiLogIn aria-hidden="true" />
-            Iniciar sesión con Google
-          </Button>
-        </Card>
-      </CenteredScreen>
+      <div className="flex min-h-screen items-center justify-center px-4 py-10" aria-hidden="true">
+        <LoadingSkeleton className="h-5 w-40" />
+      </div>
     );
   }
 
@@ -74,5 +36,13 @@ export function AdminApp({ children }: { children: ReactNode }) {
       ) : null}
       {children}
     </AdminShell>
+  );
+}
+
+export function AdminApp({ children }: { children: ReactNode }) {
+  return (
+    <AdminAuthGate>
+      <AdminOnly>{children}</AdminOnly>
+    </AdminAuthGate>
   );
 }

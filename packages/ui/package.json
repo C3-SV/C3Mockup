@@ -7,7 +7,12 @@
     "./button": "./src/button.tsx",
     "./badge": "./src/badge.tsx",
     "./card": "./src/card.tsx",
+    "./directory": "./src/directory/index.ts",
+    "./directory.css": "./src/directory/directory.css",
     "./utils": "./src/utils.ts"
+  },
+  "dependencies": {
+    "@c3/config": "workspace:*"
   },
   "peerDependencies": {
     "next": "16.2.5",

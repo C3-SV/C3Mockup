@@ -1,0 +1,17 @@
+rules_version = '2';
+
+// Reglas de Firestore del Directorio C3, Fase 1 (spec 2026-12-07 §2 y §8).
+// Versionadas, NO desplegadas: el despliegue es requisito previo a producción (docs/process/directorio-migracion.md).
+//
+// Deny-all para clientes: todo acceso a datos pasa por el Admin SDK en el servidor (apps/admin y apps/web), que
+// ignora estas reglas. El cliente web solo usa Firebase Auth; apps/admin/lib/firebase-client.ts inicializa Firestore
+// pero ningún componente usa ese `db`. Si una función futura necesita leer desde el navegador, se escribe una regla
+// concreta para esa ruta, nunca un allow general.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

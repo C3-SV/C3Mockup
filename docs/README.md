@@ -29,5 +29,8 @@ Estado: tres propuestas para revisión, sin implementación ni publicación. Las
 | Fichas por edición, memorias y resultados | [Spec](superpowers/specs/2026-11-13-eventos-memorias-design.md) | [Plan](superpowers/plans/2026-11-13-eventos-memorias.md) |
 | Legal y convivencia | [Spec](superpowers/specs/2026-11-13-legal-convivencia-design.md) | [Plan](superpowers/plans/2026-11-13-legal-convivencia.md) |
 | Empieza en C3 | [Spec](superpowers/specs/2026-11-13-empieza-en-c3-design.md) | [Plan](superpowers/plans/2026-11-13-empieza-en-c3.md) |
+| Directorio C3 · Fase 3 Networking | [Spec](superpowers/specs/2026-12-07-directorio-fase-3-design.md) | [Plan](superpowers/plans/2026-12-07-directorio-fase-3.md) |
+
+Guía operativa de networking: [process/directorio-networking.md](process/directorio-networking.md). Checklist consolidado de producción: [process/directorio-produccion-checklist.md](process/directorio-produccion-checklist.md).
 
 [Ideas futuras de contenido y UI/UX](product/ideas-futuras-sitio-institucional.md): Colabora, publicaciones/SEO, historias, timeline, impacto acumulado, aliados, boletín y otras propuestas con dependencias y prioridad.

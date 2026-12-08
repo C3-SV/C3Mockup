@@ -1,9 +1,8 @@
-import { existsSync, readFileSync, writeFileSync } from "fs";
+import { readFileSync, writeFileSync } from "fs";
 import path from "path";
 
-import { cert, getApps, initializeApp, type ServiceAccount } from "firebase-admin/app";
+import { cert, getApps, initializeApp } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
-import { normalizeFirebasePrivateKey } from "@c3/config";
 import {
   applyEventPageMigration,
   assertMigrationBackup,
@@ -18,6 +17,7 @@ import {
   type MigrationSnapshot,
 } from "../lib/event-page-migration";
 import { triggerSiteRevalidation } from "../lib/revalidate-site";
+import { loadLocalEnv, readCredentials } from "./_env";
 
 /**
  * Migración revisable de fichas por edición (spec 2026-11-13, §9; ruling R28).
@@ -38,51 +38,9 @@ import { triggerSiteRevalidation } from "../lib/revalidate-site";
  * Sin --apply este script solo lee.
  */
 
-function loadEnvFile(filePath: string) {
-  if (!existsSync(filePath)) {
-    return;
-  }
-  for (const line of readFileSync(filePath, "utf8").split(/\r?\n/)) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith("#")) {
-      continue;
-    }
-    const separatorIndex = trimmed.indexOf("=");
-    if (separatorIndex === -1) {
-      continue;
-    }
-    const key = trimmed.slice(0, separatorIndex).trim();
-    let value = trimmed.slice(separatorIndex + 1).trim();
-    if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
-      value = value.slice(1, -1);
-    }
-    if (process.env[key] === undefined) {
-      process.env[key] = value;
-    }
-  }
-}
-
-function readServiceAccount(): ServiceAccount {
-  for (const filePath of [
-    path.resolve(process.cwd(), ".env.local"),
-    path.resolve(process.cwd(), ".env"),
-    path.resolve(__dirname, "..", ".env.local"),
-    path.resolve(__dirname, "..", ".env"),
-  ]) {
-    loadEnvFile(filePath);
-  }
-
-  const projectId = process.env.FIREBASE_PROJECT_ID?.trim();
-  const clientEmail = process.env.FIREBASE_CLIENT_EMAIL?.trim();
-  const privateKey = process.env.FIREBASE_PRIVATE_KEY?.trim();
-  if (!projectId || !clientEmail || !privateKey) {
-    throw new Error("Missing FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL or FIREBASE_PRIVATE_KEY.");
-  }
-  return { projectId, clientEmail, privateKey: normalizeFirebasePrivateKey(privateKey) };
-}
-
 function connect() {
-  const serviceAccount = readServiceAccount();
+  loadLocalEnv();
+  const serviceAccount = readCredentials();
   if (!getApps().length) {
     initializeApp({ credential: cert(serviceAccount), projectId: serviceAccount.projectId });
   }

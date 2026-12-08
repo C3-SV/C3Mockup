@@ -1,4 +1,7 @@
 @import "tailwindcss";
+/* Tokens --c3-* del DS: los necesita la vista previa de la tarjeta (packages/ui/src/directory). */
+@import "../../web/app/ds/tokens.css";
+@import "../../web/app/ds/tokens-extra.css";
 @source "../../../packages/ui/src";
 
 /* Paleta del panel: colores del DS de C3 (violeta de acción, navy de texto) con nombres de uso. */

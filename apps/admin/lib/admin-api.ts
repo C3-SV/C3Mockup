@@ -1,4 +1,13 @@
 import type { AdminEventRecord, EventPageErrors } from "@c3/config";
+import type { DirectoryCardFooter } from "@c3/ui/directory";
+import type {
+  AdminSession,
+  AdminUser,
+  AdminUserCreateInput,
+  AdminUserUpdateInput,
+  OwnCardView,
+  OwnMemberView,
+} from "./admin-types";
 
 type ApiResponse<T> = {
   ok: boolean;
@@ -76,7 +85,8 @@ export async function fetchAdminApi<T>(
     cache: "no-store",
     headers: {
       Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
+      // Un FormData lleva su propio boundary de multipart: no se le pone Content-Type JSON.
+      ...(init.body instanceof FormData ? {} : { "Content-Type": "application/json" }),
       ...(init.headers ?? {}),
     },
   });
@@ -95,10 +105,60 @@ export async function fetchAdminApi<T>(
 }
 
 export async function fetchAdminSession(token: string) {
-  return fetchAdminApi<{ ok: true; user: { email: string; name: string; picture?: string } }>(
-    "/api/session",
-    token,
-  );
+  return fetchAdminApi<{ ok: true; user: AdminSession }>("/api/session", token);
+}
+
+/** Identidad del llamante (cualquier rol) y, si tiene ficha, su miembro y su tarjeta. La usa /mi-perfil. */
+export async function fetchMe(token: string) {
+  return fetchAdminApi<{
+    ok: true;
+    user: AdminSession;
+    member: OwnMemberView | null;
+    card: OwnCardView | null;
+    /** Pie público de la tarjeta, para la vista previa. */
+    footer?: DirectoryCardFooter;
+  }>("/api/me", token);
+}
+
+export type OwnConnectionView = {
+  id: string;
+  contactInformation: string;
+  message: string;
+  createdAt: string;
+  readAt: string | null;
+};
+
+export async function fetchOwnConnections(token: string, cursor?: string) {
+  const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : "";
+  return fetchAdminApi<{ ok: true; messages: OwnConnectionView[]; nextCursor: string | null }>(`/api/me/connections${query}`, token);
+}
+
+export async function markOwnConnectionReadApi(token: string, id: string) {
+  return fetchAdminApi<{ ok: true }>(`/api/me/connections/${encodeURIComponent(id)}`, token, {
+    method: "PATCH", body: JSON.stringify({ action: "read" }),
+  });
+}
+
+export async function deleteOwnConnectionApi(token: string, id: string) {
+  return fetchAdminApi<{ ok: true }>(`/api/me/connections/${encodeURIComponent(id)}`, token, { method: "DELETE" });
+}
+
+export async function fetchAdminUsers(token: string) {
+  return fetchAdminApi<{ ok: true; users: AdminUser[] }>("/api/users", token);
+}
+
+export async function createAdminUser(token: string, payload: AdminUserCreateInput) {
+  return fetchAdminApi<{ ok: true; user: AdminUser }>("/api/users", token, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function updateAdminUser(token: string, userId: string, payload: AdminUserUpdateInput) {
+  return fetchAdminApi<{ ok: true; user: AdminUser }>(`/api/users/${encodeURIComponent(userId)}`, token, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
 }
 
 export async function fetchAdminEvents(token: string) {

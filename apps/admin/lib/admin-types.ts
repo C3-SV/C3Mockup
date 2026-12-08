@@ -1,12 +1,18 @@
 import type { ComponentType } from "react";
 import type {
-  AdminEventRecord,
+  CardAppearance,
+  CardAction,
+  CardEntry,
   EventAgendaStatus,
   EventModality,
   EventPagePublication,
   EventStatus,
   ExperienceKind,
   LineKey,
+  LinkType,
+  MembershipStatus,
+  Role,
+  UserStatus,
 } from "@c3/config";
 
 /** Logística de la ficha (H9) como texto de formulario; buildPagePayload la convierte al contrato. Vacío = no enviar. */
@@ -28,10 +34,91 @@ export type EventLogisticsDraft = {
   agendaStatus: EventAgendaStatus | "";
 };
 
+/** Identidad de /api/session y /api/me. El rol decide a qué pantallas llega: solo `admin` entra al panel. */
 export type AdminSession = {
   email: string;
   name: string;
   picture?: string;
+  role: Role;
+  /** Miembro vinculado a la cuenta; null mientras no tenga tarjeta. */
+  memberId: string | null;
+};
+
+/** Datos del miembro que GET /api/me muestra a su dueño. Cargo y área los gestiona C3. */
+export type OwnMemberView = {
+  fullName: string;
+  position: string;
+  department: string;
+  membershipStatus: MembershipStatus;
+  networking: { messagesEnabled: boolean; emailNotificationsEnabled: boolean };
+};
+
+/** Tarjeta propia tal como la devuelve GET /api/me: sin clave interna de la foto y con la URL ya resuelta. */
+export type OwnCardView = {
+  slug: string;
+  published: boolean;
+  displayName: string;
+  headline: string;
+  bio: string;
+  avatarUrl: string | null;
+  links: CardEntry[];
+  appearance: CardAppearance;
+};
+
+/** Usuario tal como lo devuelve /api/users (sin UID). `id` es el correo normalizado. Tipo del repositorio. */
+export type { PublicUser as AdminUser } from "./users-repository";
+
+export type AdminUserCreateInput = { email: string; role: Role; displayName?: string };
+export type AdminUserUpdateInput = { role?: Role; status?: UserStatus; displayName?: string };
+
+/** Fila de GET /api/members. Sin UID: `linked` dice si la cuenta ya entró alguna vez. Tipo del repositorio. */
+export type { MemberListItem as AdminMemberListItem } from "./members-repository";
+
+/** Tarjeta completa del detalle: lo público más su estado de publicación. Los enlaces están como se guardaron (href). */
+export type { StoredMemberCard as AdminMemberCard } from "./members-repository";
+
+/** Detalle de GET y de las respuestas de alta y edición en /api/members. Tipo del repositorio. */
+export type { MemberDetail as AdminMemberDetail } from "./members-repository";
+
+/** Fila del editor de enlaces. `value` es lo que escribe el admin: un correo, un número o un enlace https. */
+export type CardLinkDraft = { id: string; kind?: "link"; type: LinkType; label: string; value: string; visible: boolean };
+export type CardActionDraft = CardAction;
+export type CardEntryDraft = CardLinkDraft | CardActionDraft;
+
+/** Enlace tal como lo recibe la API: `url` es el valor escrito; el servidor lo convierte en href (mailto:, tel:…). */
+export type CardLinkInput = { id: string; type: LinkType; label: string; url: string; visible: boolean };
+export type CardEntryInput = CardLinkInput | CardAction;
+
+/** Campos que alta y edición comparten. Sin slug, correo ni published: cada uno tiene su propia regla. */
+export type AdminMemberFields = {
+  fullName: string;
+  position: string;
+  department: string;
+  membershipStatus: MembershipStatus;
+  headline: string;
+  bio: string;
+  avatarUrl: string;
+  links: CardEntryInput[];
+  accent: LineKey;
+};
+
+export type AdminMemberCreateInput = AdminMemberFields & { slug: string; email: string };
+/** Edición de campos (sin slug ni correo) o cambio de publicación solo. */
+export type AdminMemberUpdateInput = AdminMemberFields | { published: boolean };
+
+/** Borrador del formulario de miembro: texto y filas de enlaces, sin convertir todavía. */
+export type MemberDraft = {
+  fullName: string;
+  email: string;
+  position: string;
+  department: string;
+  membershipStatus: MembershipStatus;
+  slug: string;
+  headline: string;
+  bio: string;
+  avatarUrl: string;
+  accent: LineKey;
+  links: CardEntryDraft[];
 };
 
 export type AdminFeedbackKind = "idle" | "success" | "warning" | "error";
@@ -125,6 +212,3 @@ export type AdminStats = {
   openRegistrations: number;
   featured: number;
 };
-
-/** Registro del panel: la ficha lleva borradores y derechos (EventPage), no la proyección pública. */
-export type { AdminEventRecord };

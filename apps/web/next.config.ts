@@ -76,6 +76,10 @@ const nextConfig: NextConfig = {
         source: "/api/:path*",
         headers: noIndexHeaders,
       },
+      {
+        source: "/directorio/:path*",
+        headers: noIndexHeaders,
+      },
     ];
   },
 };

@@ -6,9 +6,10 @@ import {
   signOut,
   type User,
 } from "firebase/auth";
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { AdminEventRecord } from "@c3/config";
 import {
+  AdminApiError,
   fetchAdminEvent,
   fetchAdminEvents,
   fetchAdminSession,
@@ -20,7 +21,8 @@ import {
 import { getFirebaseClient, isFirebaseConfigured } from "@/lib/firebase-client";
 import type { AdminFeedback, AdminSession } from "@/lib/admin-types";
 
-type AdminAuthState = "loading" | "authenticated" | "unauthenticated" | "config-missing";
+/** "unauthorized": la cuenta de Google es válida pero el servidor no le da acceso (403). */
+type AdminAuthState = "loading" | "authenticated" | "unauthenticated" | "unauthorized" | "config-missing";
 
 type AdminContextValue = {
   firebaseReady: boolean;
@@ -32,6 +34,8 @@ type AdminContextValue = {
   setFeedback: (feedback: AdminFeedback) => void;
   signIn: () => Promise<void>;
   signOut: () => Promise<void>;
+  /** Token de la sesión actual, para páginas que piden sus propios datos. */
+  getToken: () => Promise<string>;
   reloadEvents: () => Promise<void>;
   getEventById: (eventId: string) => Promise<AdminEventRecord>;
   /** El guardado ya está confirmado cuando resuelve; `refreshPending` avisa de que el sitio aún no se refrescó. */
@@ -73,6 +77,9 @@ export function AdminProvider({ children }: { children: ReactNode }) {
   const [events, setEvents] = useState<AdminEventRecord[]>([]);
   const [eventsLoading, setEventsLoading] = useState(false);
   const [feedback, setFeedback] = useState<AdminFeedback>({ kind: "idle", text: "" });
+  // Verdadero mientras se muestra un rechazo. El cierre de sesión que provoca el propio rechazo no debe borrar el
+  // motivo; se limpia al cerrar sesión a propósito o al iniciar otra sesión.
+  const rejectedRef = useRef(false);
 
   useEffect(() => {
     if (!firebaseReady) {
@@ -83,6 +90,9 @@ export function AdminProvider({ children }: { children: ReactNode }) {
 
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       if (!currentUser) {
+        if (rejectedRef.current) {
+          return;
+        }
         setSession(null);
         setEvents([]);
         setAuthState("unauthenticated");
@@ -90,29 +100,29 @@ export function AdminProvider({ children }: { children: ReactNode }) {
         return;
       }
 
+      rejectedRef.current = false;
       try {
         const token = await getAuthToken(currentUser);
-        const [sessionResponse, eventsResponse] = await Promise.all([
-          fetchAdminSession(token),
-          fetchAdminEvents(token),
-        ]);
+        // Solo la sesión: los datos de eventos llegan únicamente a un administrador.
+        const { user } = await fetchAdminSession(token);
+        const eventsResponse = user.role === "admin" ? await fetchAdminEvents(token) : null;
 
-        setSession(sessionResponse.user);
-        setEvents(eventsResponse.events);
+        setSession(user);
+        setEvents(eventsResponse?.events ?? []);
         setAuthState("authenticated");
         setFeedback({ kind: "idle", text: "" });
       } catch (error) {
         console.error("Admin session bootstrap failed:", error);
+        const forbidden = error instanceof AdminApiError && error.status === 403;
+        rejectedRef.current = true;
         setSession(null);
         setEvents([]);
-        setAuthState("unauthenticated");
-        setFeedback({
-          kind: "error",
-          text: buildFriendlyMessage(
-            error,
-            "No pudimos validar la sesion de administracion.",
-          ),
-        });
+        setAuthState(forbidden ? "unauthorized" : "unauthenticated");
+        setFeedback(
+          forbidden
+            ? { kind: "idle", text: "" }
+            : { kind: "error", text: buildFriendlyMessage(error, "No pudimos validar la sesión de administración.") },
+        );
 
         await signOut(auth).catch(() => undefined);
       }
@@ -121,10 +131,14 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     return () => unsubscribe();
   }, [firebaseReady]);
 
-  async function withAuthenticatedToken<T>(handler: (token: string) => Promise<T>) {
+  // Estable: las páginas lo usan como dependencia de sus cargas.
+  const getToken = useCallback(async () => {
     const { auth } = getFirebaseClient();
-    const token = await getAuthToken(auth.currentUser);
-    return handler(token);
+    return getAuthToken(auth.currentUser);
+  }, []);
+
+  async function withAuthenticatedToken<T>(handler: (token: string) => Promise<T>) {
+    return handler(await getToken());
   }
 
   async function reloadEvents() {
@@ -207,7 +221,13 @@ export function AdminProvider({ children }: { children: ReactNode }) {
   async function handleSignOut() {
     try {
       const { auth } = getFirebaseClient();
+      rejectedRef.current = false;
       await signOut(auth);
+      // Tras un rechazo Firebase ya cerró la sesión y el listener no vuelve a avisar: el estado se limpia aquí.
+      setSession(null);
+      setEvents([]);
+      setAuthState("unauthenticated");
+      setFeedback({ kind: "idle", text: "" });
     } catch (error) {
       setFeedback({
         kind: "error",
@@ -226,6 +246,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     setFeedback,
     signIn,
     signOut: handleSignOut,
+    getToken,
     reloadEvents,
     getEventById,
     createEvent,
