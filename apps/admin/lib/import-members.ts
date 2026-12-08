@@ -56,7 +56,14 @@ export type ImportPlan = {
 };
 
 type CsvRecord = { line: number; fields: string[] };
-type ValidRow = { line: number; email: string; member: MemberInput; access: ImportPayload["access"] };
+type ValidRow = {
+  line: number;
+  email: string;
+  member: MemberInput;
+  access: ImportPayload["access"];
+  /** Enlaces tal como se leyeron: createMember los valida y normaliza él mismo (no se le pasan ya normalizados). */
+  links: unknown[];
+};
 
 const byLine = (a: { line: number }, b: { line: number }) => a.line - b.line;
 
@@ -78,11 +85,8 @@ export function planMemberImport(
 
   const valid: ValidRow[] = [];
   for (const { line, role, accessEnabled, published, contactEmail, phone, whatsapp, linkedin, ...base } of rows) {
-    const result = validateMemberInput({
-      ...base,
-      membershipStatus: base.membershipStatus || "active",
-      links: contactLinks({ contactEmail, phone, whatsapp, linkedin }),
-    });
+    const links = contactLinks({ contactEmail, phone, whatsapp, linkedin });
+    const result = validateMemberInput({ ...base, membershipStatus: base.membershipStatus || "active", links });
     const access = readAccess(role, accessEnabled, published);
     if (typeof access === "string") {
       plan.errors.push({ line, reason: access });
@@ -91,7 +95,7 @@ export function planMemberImport(
     } else if (result.member.email === null) {
       plan.errors.push({ line, reason: "Correo: obligatorio para importar." });
     } else {
-      valid.push({ line, email: result.member.email, member: result.member, access });
+      valid.push({ line, email: result.member.email, member: result.member, access, links });
     }
   }
 
@@ -142,7 +146,7 @@ export function planMemberImport(
         position: item.member.position,
         department: item.member.department,
         membershipStatus: item.member.membershipStatus,
-        links: item.member.links,
+        links: item.links,
         access: item.access,
       },
     });
