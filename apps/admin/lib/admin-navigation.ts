@@ -1,4 +1,4 @@
-import { FiCalendar, FiGrid, FiLayout, FiUser, FiUsers } from "react-icons/fi";
+import { FiCalendar, FiGrid, FiLayout, FiMessageSquare, FiUser, FiUserCheck, FiUsers } from "react-icons/fi";
 import type { Role } from "@c3/config";
 import type { AdminNavigationItem } from "./admin-types";
 
@@ -38,6 +38,18 @@ export const adminModules: AdminModule[] = [
     href: "/admin/settings/footer",
     icon: FiLayout,
     adminOnly: true,
+  },
+  {
+    id: "my-profile",
+    label: "Mi perfil",
+    href: "/mi-perfil",
+    icon: FiUserCheck,
+  },
+  {
+    id: "my-connections",
+    label: "Mis conexiones",
+    href: "/mi-perfil/conexiones",
+    icon: FiMessageSquare,
   },
 ];
 

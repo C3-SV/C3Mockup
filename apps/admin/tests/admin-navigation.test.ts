@@ -15,4 +15,11 @@ describe("navegación del panel", () => {
 
     expect(hrefs).not.toContain("/admin/settings/footer");
   });
+
+  it("administradores y miembros ven Mi perfil y Mis conexiones", () => {
+    for (const role of ["admin", "member"] as const) {
+      const hrefs = navigationFor(role).map((entry) => entry.href);
+      expect(hrefs).toEqual(expect.arrayContaining(["/mi-perfil", "/mi-perfil/conexiones"]));
+    }
+  });
 });
