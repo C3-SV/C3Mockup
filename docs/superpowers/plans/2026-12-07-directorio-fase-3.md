@@ -39,3 +39,16 @@ Spec: [`docs/superpowers/specs/2026-12-07-directorio-fase-3-design.md`](../specs
 - `pnpm test:e2e`: no ejecutado porque requiere un build completo. Los dos fallos heredados de `content-preserved` en 390/1280 px siguen sin reproducirse en esta sesión.
 - Firebase real, reglas, R2, Brevo, TTL y Vercel: sin llamadas ni cambios.
 - `F10` sigue abierto: build/e2e bloquean el cierre local y quedan revisión manual de teclado/foco/movimiento reducido y adjuntar capturas. No crear commit de cierre ni tag hasta completar el contrato local de salida.
+
+## Cierre de integración y auditoría · 2026-12-07
+
+Rama única `feat/c3-directory-phase-3` (contiene las Fases 1, 2 y 3, ya con `main` fusionado). Draft PR hacia `main`; sin merge ni despliegue.
+
+Hallazgos corregidos: (1) importar miembros creaba usuarios `member` activos que podían entrar al admin antes del 19-dic: interruptor `DIRECTORY_MEMBER_ACCESS` (ADR-0023); (2) `import:members` no leía el CSV de la junta (rol, acceso, contactos): ahora sí, con tarjetas en borrador, contactos ocultos y `--allow-admins`; (3) el aviso de Brevo enlazaba a un dominio fijo: `ADMIN_BASE_URL`; (4) versión del aviso de privacidad 0.3 desfasada en el formulario y en las pruebas e2e.
+
+Resultados reales (credenciales de `.env.local` neutralizadas con variables vacías; sin llamadas a Firebase, R2 ni Brevo):
+- `pnpm lint`, `pnpm typecheck`: pasan.
+- `pnpm test`: config 103; admin 602 (1 omitida); web 623 (1 expected fail heredada).
+- `pnpm build`: pasa en ambas apps (la red ya llega a Google Fonts).
+- `pnpm test:e2e` (solo web; admin no tiene e2e): primera corrida 261 pasadas, 7 fallos: 4 por la versión 0.3 (corregidos) y 3 (`content-preserved` de `/` y «texto al 200 %» de la guía, 390 px) que pasan al repetirlos de forma aislada (54/54): probable inestabilidad bajo carga, no atribuida.
+- Sigue sin verificarse: Firestore real/emulador, reglas desplegadas, R2 real, Brevo real, TTL, Vercel y dispositivos para vCard/QR.

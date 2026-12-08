@@ -100,7 +100,29 @@ Cuando exista `firebase.json`, el despliegue será `firebase deploy --only fires
 - **Publicar** es una acción explícita en el editor. Exige membresía activa. Solo se publica con autorización de la persona (regla 8 de `PRODUCT.md`). El código no comprueba esa autorización: la confirma quien administra.
 - **Desactivar** la membresía despublica la tarjeta y desactiva el usuario, solo si es miembro. Nunca toca a un administrador. **Reactivar** reactiva el usuario, pero no republica la tarjeta.
 - El miembro entra con Google, con el mismo correo, y ve `/mi-perfil` en solo lectura.
-- **Importación masiva** (`import:members`, CSV con ensayo previo): es la Tarea 8 del plan y **todavía no existe**. No se usa ni se documenta como disponible hasta que exista.
+- **Importación masiva** (`import:members`, ADR-0023). Ver la sección 5.1.
+
+### 5.1 Importación masiva por CSV (ADR-0023)
+
+Columnas: `fullName,email,department,position` obligatorias; opcionales `membershipStatus` (vacío = `active`), `role`, `accessEnabled`, `published`, `contactEmailCandidate`, `phoneCandidate`, `whatsappUrlCandidate`, `linkedinUrlCandidate`, `contactPublicationApproved` (no se lee). Guarda el CSV real **fuera del repositorio**; nunca lo versiones.
+
+Garantías: toda tarjeta queda en borrador; los contactos quedan como enlaces ocultos; `published=true` y `accessEnabled=true` en un miembro son errores; los administradores solo se crean con `role=admin`, `accessEnabled=true` y `--allow-admins`; un correo ya existente se omite (idempotente); con errores o conflictos no se escribe nada.
+
+1. Ensayo (no escribe; solo lee Firestore para detectar existentes):
+   ```
+   pnpm --filter @c3/admin import:members --file <ruta.csv>
+   ```
+   Revisa `Crear / Omitir / Conflictos / Errores` y la columna `rol/estado` de cada línea. Confirma la línea `proyecto <id>`.
+2. Aplicar (solo con autorización del responsable):
+   ```
+   pnpm --filter @c3/admin import:members --file <ruta.csv> --apply --project <id> --confirm-production --allow-admins
+   ```
+3. Repetir el ensayo: debe mostrar `Crear: 0`.
+4. Con `DIRECTORY_MEMBER_ACCESS` vacío (sección 5.2), los miembros importados no pueden entrar aunque su usuario figure activo.
+
+### 5.2 Acceso anticipado y lanzamiento (19-dic-2026)
+
+`DIRECTORY_MEMBER_ACCESS` (Vercel, `apps/admin`, **Production y Preview**) debe estar **vacía** hasta el lanzamiento: solo los administradores entran. Para abrir el acceso a los miembros activos, ponla en `enabled` y vuelve a desplegar. Para cerrarlo de nuevo, vacíala. No se envían correos ni invitaciones: cada persona entra por su cuenta con Google.
 
 ## 6. Revertir acceso
 

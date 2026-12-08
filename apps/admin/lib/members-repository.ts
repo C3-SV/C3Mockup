@@ -196,7 +196,13 @@ function toDetail(id: string, member: StoredMember, card: StoredMemberCard, user
  * Alta: miembro, tarjeta borrador y usuario en una transacción. El correo es obligatorio. Un usuario existente sin
  * miembro recibe el vínculo sin cambiar su rol ni su estado. Un slug usado nunca se reutiliza.
  */
-export async function createMember(db: UserStore, actorEmail: string, payload: unknown): Promise<MemberDetail> {
+export async function createMember(
+  db: UserStore,
+  actorEmail: string,
+  payload: unknown,
+  /** Solo para scripts de confianza (import:members); la API del admin nunca lo pasa y siempre crea un miembro. */
+  access: { role: Role; status: UserStatus } | null = null,
+): Promise<MemberDetail> {
   const input = readPayload(payload, CREATE_FIELDS);
   const member = checkMember(input);
   if (member.email === null) {
@@ -259,8 +265,8 @@ export async function createMember(db: UserStore, actorEmail: string, payload: u
           email,
           normalizedEmail: email,
           authUid: null,
-          role: "member",
-          status: member.membershipStatus,
+          role: access?.role ?? "member",
+          status: access?.status ?? member.membershipStatus,
           memberId: newRef.id,
           displayName: member.fullName,
           createdAt: now,

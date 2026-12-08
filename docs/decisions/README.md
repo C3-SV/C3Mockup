@@ -24,6 +24,7 @@ Una decisión por archivo: `NNNN-titulo.md`. Estado: `propuesta`, `aceptada`, `r
 | [0020](0020-directorio-usuarios-roles-y-tarjetas.md) | 2026-12-07 | Directorio: usuarios y roles en Firestore, miembros y tarjetas públicas por enlace (amplía ADR-0003) | propuesta (pendiente de aprobación del responsable) |
 | [0021](0021-directorio-fase-2-r2-autogestion.md) | 2026-12-07 | Directorio fase 2: autogestión, un tema con tres acentos y R2 como almacenamiento de medios (amplía ADR-0020) | propuesta (pendiente de aprobación del responsable) |
 | [0022](0022-directorio-networking-retencion.md) | 2026-12-07 | Directorio fase 3: acciones de networking, bandeja privada y retención | propuesta (pendiente de aprobación del responsable) |
+| [0023](0023-directorio-acceso-anticipado-e-importacion.md) | 2026-12-07 | Directorio: acceso anticipado restringido (interruptor) e importación segura | propuesta (pendiente de aprobación del responsable) |
 
 ## Plantilla
 

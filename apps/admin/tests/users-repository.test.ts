@@ -43,6 +43,22 @@ describe("resolveUserForAuth", () => {
     expect(db.read("authUids", "uid-ana")).toEqual({ email: "ana@c3.com.sv", createdAt: expect.any(String) });
   });
 
+  it("con el interruptor de lanzamiento cerrado, un miembro activo no entra ni se vincula; un administrador sí", async () => {
+    const db = new FakeFirestore();
+    seedUser(db, "socia@c3.com.sv");
+    seedUser(db, "admin@c3.com.sv", { role: "admin" });
+    vi.stubEnv("DIRECTORY_MEMBER_ACCESS", "");
+    try {
+      await expect(login(db, "uid-m", "socia@c3.com.sv")).rejects.toMatchObject({ status: 403, message: DENIED });
+      expect(db.read("users", "socia@c3.com.sv")).toMatchObject({ authUid: null });
+      expect(db.read("authUids", "uid-m")).toBeUndefined();
+      await expect(login(db, "uid-a", "admin@c3.com.sv")).resolves.toMatchObject({ role: "admin" });
+    } finally {
+      vi.unstubAllEnvs();
+      process.env.DIRECTORY_MEMBER_ACCESS = "enabled";
+    }
+  });
+
   it("rechaza un correo sin usuario y un usuario inactivo, sin reservar ningún UID", async () => {
     const db = new FakeFirestore();
     seedUser(db, "baja@c3.com.sv", { status: "inactive" });

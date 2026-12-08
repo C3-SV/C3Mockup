@@ -24,7 +24,7 @@ const ACTOR = "import-members script";
 
 function printPlan(plan: ImportPlan) {
   for (const { line, payload } of plan.create) {
-    console.log(`  create   línea ${line} · ${payload.email} · enlace ${payload.slug} · borrador`);
+    console.log(`  create   línea ${line} · ${payload.email} · enlace ${payload.slug} · borrador · ${payload.access.role}/${payload.access.status}`);
   }
   for (const { line, reason } of plan.skip) {
     console.log(`  skip     línea ${line} · ${reason}`);
@@ -45,7 +45,7 @@ async function main() {
 
   const args = parseImportArgs(process.argv.slice(2));
   if (!args.file) {
-    throw new Error("Falta --file <ruta.csv> con las columnas fullName,email,position,department,membershipStatus.");
+    throw new Error("Falta --file <ruta.csv> con las columnas fullName,email,department,position.");
   }
   const csv = readFileSync(args.file, "utf8");
 
@@ -81,6 +81,12 @@ async function main() {
     process.exitCode = 1;
     return;
   }
+  const admins = plan.create.filter(({ payload }) => payload.access.role === "admin");
+  if (args.apply && admins.length > 0 && !args.allowAdmins) {
+    console.error(`El archivo crea ${admins.length} administrador(es). Revisa el ensayo y repite con --allow-admins.`);
+    process.exitCode = 1;
+    return;
+  }
   if (!args.apply) {
     console.log("Ensayo: no se escribió nada. Para aplicar: --apply --project <id>.");
     return;
@@ -90,7 +96,8 @@ async function main() {
   let created = 0;
   for (const { line, payload } of plan.create) {
     try {
-      await createMember(db, ACTOR, payload);
+      const { access, ...member } = payload;
+      await createMember(db, ACTOR, member, access);
       created += 1;
     } catch (error) {
       console.error(`línea ${line} · ${error instanceof Error ? error.message : error}`);

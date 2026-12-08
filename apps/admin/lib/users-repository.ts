@@ -163,6 +163,10 @@ export async function resolveUserForAuth(db: UserStore, identity: AuthIdentity):
   if (!user || user.status !== "active") {
     throw new ApiError(403, DENIED);
   }
+  // Interruptor de lanzamiento: hasta que se active, solo entran administradores (el Directorio es una sorpresa).
+  if (user.role === "member" && process.env.DIRECTORY_MEMBER_ACCESS !== "enabled") {
+    throw new ApiError(403, DENIED);
+  }
   if (user.authUid === identity.uid) {
     return user;
   }

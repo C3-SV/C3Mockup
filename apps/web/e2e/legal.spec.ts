@@ -2,12 +2,14 @@ import { expect, test } from "@playwright/test";
 import { expectNoHorizontalScroll, expectNoSeriousA11y } from "./helpers";
 
 const documents = [
-  { label: "Privacidad", path: "/privacidad", title: "Privacidad" },
-  { label: "Términos", path: "/terminos", title: "Términos de uso del sitio" },
+  { label: "Privacidad", path: "/privacidad", title: "Privacidad", version: "0.3", date: "2026-12-07" },
+  { label: "Términos", path: "/terminos", title: "Términos de uso del sitio", version: "0.2", date: "2026-11-14" },
   {
     label: "Convivencia",
     path: "/codigo-de-conducta",
     title: "Convivencia en actividades y espacios de C3",
+    version: "0.2",
+    date: "2026-11-14",
   },
 ] as const;
 
@@ -22,8 +24,8 @@ test.describe("documentos legales base 0.2", () => {
 
       await expect(page).toHaveURL(new RegExp(`${document.path.replaceAll("/", "\\/")}$`));
       await expect(page.getByRole("heading", { level: 1, name: document.title })).toBeVisible();
-      await expect(page.locator(".c3-legal__metadata").getByText("Versión 0.2", { exact: true })).toBeVisible();
-      await expect(page.locator(".c3-legal__metadata time")).toHaveAttribute("datetime", "2026-11-14");
+      await expect(page.locator(".c3-legal__metadata").getByText(`Versión ${document.version}`, { exact: true })).toBeVisible();
+      await expect(page.locator(".c3-legal__metadata time")).toHaveAttribute("datetime", document.date);
       await expect(page.locator(".c3-legal__introduction")).toBeVisible();
       const contactLink = page
         .locator(".c3-legal")
@@ -48,11 +50,11 @@ test.describe("documentos legales base 0.2", () => {
 
   test("el aviso de privacidad del formulario lleva al documento base", async ({ page }) => {
     await page.goto("/contacto");
-    await page.getByRole("link", { name: "aviso de privacidad, versión 0.2" }).click();
+    await page.getByRole("link", { name: "aviso de privacidad, versión 0.3" }).click();
 
     await expect(page).toHaveURL(/\/privacidad$/);
     await expect(page.getByRole("heading", { level: 1, name: "Privacidad" })).toBeVisible();
-    await expect(page.locator(".c3-legal__metadata").getByText("Versión 0.2", { exact: true })).toBeVisible();
+    await expect(page.locator(".c3-legal__metadata").getByText("Versión 0.3", { exact: true })).toBeVisible();
     await expectNoHorizontalScroll(page);
     await expectNoSeriousA11y(page);
   });

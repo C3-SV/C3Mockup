@@ -1,4 +1,12 @@
-import { isValidSlug, slugify, validateMemberInput, type MemberInput, type MembershipStatus } from "@c3/config";
+import {
+  isValidSlug,
+  slugify,
+  validateMemberInput,
+  type MemberInput,
+  type MembershipStatus,
+  type Role,
+  type UserStatus,
+} from "@c3/config";
 
 /**
  * Importación de miembros desde CSV (spec 2026-12-07, tarea T8). El planificador es puro: no lee ni escribe Firestore.
@@ -6,7 +14,8 @@ import { isValidSlug, slugify, validateMemberInput, type MemberInput, type Membe
  * toda tarjeta importada queda en borrador.
  */
 
-const REQUIRED_COLUMNS = ["fullName", "email", "position", "department", "membershipStatus"];
+// membershipStatus y el resto de columnas son opcionales (membershipStatus vacío = active).
+const REQUIRED_COLUMNS = ["fullName", "email", "position", "department"];
 
 export type ImportRow = {
   line: number;
@@ -15,6 +24,13 @@ export type ImportRow = {
   position: string;
   department: string;
   membershipStatus: string;
+  role: string;
+  accessEnabled: string;
+  published: string;
+  contactEmail: string;
+  phone: string;
+  whatsapp: string;
+  linkedin: string;
 };
 
 /** Lo que se envía a createMember. Sin `published`: el alta siempre deja la tarjeta en borrador. */
@@ -25,6 +41,9 @@ export type ImportPayload = {
   position: string;
   department: string;
   membershipStatus: MembershipStatus;
+  links: unknown[];
+  /** Acceso del usuario creado. Un miembro nunca recibe acceso por CSV: lo abre DIRECTORY_MEMBER_ACCESS. */
+  access: { role: Role; status: UserStatus };
 };
 
 export type PlannedMember = { line: number; payload: ImportPayload };
@@ -37,13 +56,13 @@ export type ImportPlan = {
 };
 
 type CsvRecord = { line: number; fields: string[] };
-type ValidRow = { line: number; email: string; member: MemberInput };
+type ValidRow = { line: number; email: string; member: MemberInput; access: ImportPayload["access"] };
 
 const byLine = (a: { line: number }, b: { line: number }) => a.line - b.line;
 
 /** Lo que distingue a dos filas con el mismo correo (el correo ya es igual). */
 const memberKey = (member: MemberInput) =>
-  JSON.stringify([member.fullName, member.position, member.department, member.membershipStatus]);
+  JSON.stringify([member.fullName, member.position, member.department, member.membershipStatus, member.links]);
 
 /**
  * Planifica el alta de filas ya leídas. Un correo se crea una sola vez: si ya existe en el directorio se omite (ensayar
@@ -58,14 +77,21 @@ export function planMemberImport(
   const plan: ImportPlan = { create: [], skip: [], errors: [], conflicts: [] };
 
   const valid: ValidRow[] = [];
-  for (const { line, ...fields } of rows) {
-    const result = validateMemberInput(fields);
-    if (!result.ok) {
+  for (const { line, role, accessEnabled, published, contactEmail, phone, whatsapp, linkedin, ...base } of rows) {
+    const result = validateMemberInput({
+      ...base,
+      membershipStatus: base.membershipStatus || "active",
+      links: contactLinks({ contactEmail, phone, whatsapp, linkedin }),
+    });
+    const access = readAccess(role, accessEnabled, published);
+    if (typeof access === "string") {
+      plan.errors.push({ line, reason: access });
+    } else if (!result.ok) {
       plan.errors.push({ line, reason: result.errors.join(" ") });
     } else if (result.member.email === null) {
       plan.errors.push({ line, reason: "Correo: obligatorio para importar." });
     } else {
-      valid.push({ line, email: result.member.email, member: result.member });
+      valid.push({ line, email: result.member.email, member: result.member, access });
     }
   }
 
@@ -116,6 +142,8 @@ export function planMemberImport(
         position: item.member.position,
         department: item.member.department,
         membershipStatus: item.member.membershipStatus,
+        links: item.member.links,
+        access: item.access,
       },
     });
   }
@@ -124,6 +152,34 @@ export function planMemberImport(
     list.sort(byLine);
   }
   return plan;
+}
+
+/**
+ * Los contactos del CSV son candidatos: se guardan como enlaces OCULTOS (visible: false) en una tarjeta en borrador.
+ * Mostrarlos es decisión posterior de la persona. Un valor no válido hace fallar la validación de enlaces de su fila.
+ */
+function contactLinks(c: { contactEmail: string; phone: string; whatsapp: string; linkedin: string }): unknown[] {
+  const digits = (value: string) => value.replace(/^https?:\/\/wa\.me\//, "").replace(/\D/g, "");
+  const number = (value: string) => (value ? `+${digits(value)}` : "");
+  const items = [
+    ["imp-email", "email", "Correo", c.contactEmail],
+    ["imp-phone", "phone", "Teléfono", number(c.phone)],
+    ["imp-whatsapp", "whatsapp", "WhatsApp", number(c.whatsapp || c.phone)],
+    ["imp-linkedin", "linkedin", "LinkedIn", c.linkedin],
+  ];
+  return items.filter(([, , , url]) => url).map(([id, type, label, url]) => ({ id, type, label, url, visible: false }));
+}
+
+/** role, accessEnabled y published del CSV: el acceso del usuario o el motivo del error de la fila. */
+function readAccess(role: string, accessEnabled: string, published: string): ImportPayload["access"] | string {
+  const flag = (value: string) => (value === "" || value === "false" ? false : value === "true" ? true : null);
+  const [enabled, isPublished] = [flag(accessEnabled), flag(published)];
+  if (role !== "" && role !== "member" && role !== "admin") return "Rol: usa admin o member.";
+  if (enabled === null || isPublished === null) return "accessEnabled y published: usa true o false.";
+  if (isPublished) return "published: no se importa publicado; publicar es una acción explícita en el editor.";
+  if (role === "admin") return { role: "admin", status: enabled ? "active" : "inactive" };
+  if (enabled) return "accessEnabled: un miembro no recibe acceso por CSV; se abre con DIRECTORY_MEMBER_ACCESS.";
+  return { role: "member", status: "active" };
 }
 
 /**
@@ -162,6 +218,13 @@ export function planMemberCsv(
       position: at("position"),
       department: at("department"),
       membershipStatus: at("membershipStatus"),
+      role: at("role"),
+      accessEnabled: at("accessEnabled"),
+      published: at("published"),
+      contactEmail: at("contactEmailCandidate"),
+      phone: at("phoneCandidate"),
+      whatsapp: at("whatsappUrlCandidate"),
+      linkedin: at("linkedinUrlCandidate"),
     });
   }
 
@@ -230,17 +293,20 @@ export type ImportArgs = {
   confirmProduction: boolean;
   project: string | undefined;
   file: string | undefined;
+  allowAdmins: boolean;
 };
 
 /** Banderas del script. Una bandera desconocida (o un typo) falla: nunca se ignora en silencio. */
 export function parseImportArgs(argv: string[]): ImportArgs {
-  const args: ImportArgs = { apply: false, confirmProduction: false, project: undefined, file: undefined };
+  const args: ImportArgs = { apply: false, confirmProduction: false, project: undefined, file: undefined, allowAdmins: false };
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
     if (arg === "--apply") {
       args.apply = true;
     } else if (arg === "--confirm-production") {
       args.confirmProduction = true;
+    } else if (arg === "--allow-admins") {
+      args.allowAdmins = true;
     } else if (arg === "--project") {
       args.project = argv[index + 1];
       index += 1;

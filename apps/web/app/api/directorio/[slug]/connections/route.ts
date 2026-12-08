@@ -102,7 +102,7 @@ export async function POST(request: Request, context: { params: Promise<{ slug: 
         await sendBrevoTransactionalEmail({
           to: [{ email: result.recipientEmail, name: result.recipientName }],
           subject: "Recibiste una nueva conexión | C3",
-          textContent: `Hola, ${result.recipientName}.\n\nAlguien te dejó un mensaje a través de tu tarjeta C3.\n\nIngresa a tu espacio personal para consultar la información y continuar la conversación.\n\nVer mi mensaje: https://c3.com.sv/mi-perfil/conexiones`,
+          textContent: `Hola, ${result.recipientName}.\n\nAlguien te dejó un mensaje a través de tu tarjeta C3.\n\nIngresa a tu espacio personal para consultar la información y continuar la conversación.\n\nVer mi mensaje: ${(process.env.ADMIN_BASE_URL?.trim() || "https://c3.com.sv").replace(/\/$/, "")}/mi-perfil/conexiones`,
           tags: ["directory-connection"],
           signal: AbortSignal.timeout(8_000),
         });

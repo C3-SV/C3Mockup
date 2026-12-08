@@ -2,6 +2,15 @@
 
 Checklist consolidado de Fases 1–3. El código local no significa que la infraestructura esté validada. No marcar un bloque hasta enlazar evidencia para el proyecto y entorno correctos.
 
+## Antes de cualquier cosa (confidencialidad hasta el 19-dic-2026)
+
+- [ ] `DIRECTORY_MEMBER_ACCESS` **vacía** en Vercel `apps/admin`, Production **y Preview** (ADR-0023). Solo los administradores entran.
+- [ ] `ADMIN_BASE_URL` definida en `apps/web` con el dominio real del admin.
+- [ ] Los siete fundadores y la cuenta institucional son los únicos `admin` activos (pantalla Usuarios).
+- [ ] Ninguna tarjeta publicada (`/admin/members`, columna publicada) hasta el lanzamiento; ningún correo ni invitación enviado.
+- [ ] Previews de Vercel: confirmar que no apuntan al Firestore de producción con datos reales o, si lo hacen, que no hay tarjetas publicadas.
+- [ ] El CSV real vive fuera del repositorio. Importación según `directorio-migracion.md` §5.1, solo con autorización.
+
 ## Funcionalidad local
 
 - [ ] Revisión y aprobación de ADR-0020, ADR-0021 y ADR-0022 y de las reglas de contenido de `PRODUCT.md` relacionadas con el Directorio.

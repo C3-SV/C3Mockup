@@ -23,6 +23,13 @@ const row = (over: Partial<ImportRow> = {}): ImportRow => ({
   position: "Ingeniera",
   department: "Compite",
   membershipStatus: "active",
+  role: "",
+  accessEnabled: "",
+  published: "",
+  contactEmail: "",
+  phone: "",
+  whatsapp: "",
+  linkedin: "",
   ...over,
 });
 
@@ -35,13 +42,14 @@ describe("parseImportArgs", () => {
       confirmProduction: false,
       project: undefined,
       file: "a.csv",
+      allowAdmins: false,
     });
   });
 
   it("lee --apply, --project y --confirm-production", () => {
     expect(
       parseImportArgs(["--file", "a.csv", "--apply", "--project", "c3-dev", "--confirm-production"]),
-    ).toEqual({ apply: true, confirmProduction: true, project: "c3-dev", file: "a.csv" });
+    ).toEqual({ apply: true, confirmProduction: true, project: "c3-dev", file: "a.csv", allowAdmins: false });
   });
 
   it("una bandera desconocida falla en vez de ignorarse", () => {
@@ -63,6 +71,8 @@ describe("planMemberImport", () => {
           position: "Ingeniera",
           department: "Compite",
           membershipStatus: "active",
+          links: [],
+          access: { role: "member", status: "active" },
         },
       },
     ]);
@@ -197,13 +207,55 @@ describe("planMemberCsv", () => {
   });
 });
 
+describe("acceso, publicación y contactos del CSV", () => {
+  const plan = (over: Partial<ImportRow>) => planMemberImport([row(over)], NONE, NONE);
+
+  it("guarda teléfono, WhatsApp, LinkedIn y correo como enlaces ocultos", () => {
+    const [created] = plan({
+      contactEmail: "ana@example.com",
+      phone: "50370000000",
+      whatsapp: "https://wa.me/50370000000",
+      linkedin: "https://www.linkedin.com/in/ana",
+    }).create;
+
+    expect(created.payload.links).toEqual([
+      expect.objectContaining({ type: "email", url: "mailto:ana@example.com", visible: false }),
+      expect.objectContaining({ type: "phone", url: "tel:+50370000000", visible: false }),
+      expect.objectContaining({ type: "whatsapp", url: "https://wa.me/50370000000", visible: false }),
+      expect.objectContaining({ type: "linkedin", visible: false }),
+    ]);
+  });
+
+  it("un administrador con accessEnabled queda activo; sin accessEnabled, inactivo", () => {
+    expect(plan({ role: "admin", accessEnabled: "true" }).create[0].payload.access).toEqual({ role: "admin", status: "active" });
+    expect(plan({ role: "admin" }).create[0].payload.access).toEqual({ role: "admin", status: "inactive" });
+  });
+
+  it("rechaza published=true, accessEnabled de un miembro y valores que no son true/false", () => {
+    for (const over of [{ published: "true" }, { accessEnabled: "true" }, { accessEnabled: "si" }, { role: "dios" }]) {
+      const result = plan(over);
+      expect(result.create).toEqual([]);
+      expect(result.errors).toHaveLength(1);
+    }
+  });
+
+  it("acepta el CSV de la junta (sin membershipStatus) con membresía activa", () => {
+    const csv = "fullName,email,department,position,role,published,accessEnabled,contactEmailCandidate,phoneCandidate,whatsappUrlCandidate,linkedinUrlCandidate,contactPublicationApproved" +
+      "\nAna Ejemplo,ana@example.com,Tecnología,Líder,admin,false,true,ana@example.com,50370000000,https://wa.me/50370000000,,false";
+    const result = planMemberCsv(csv, NONE, NONE);
+    expect(result.errors).toEqual([]);
+    expect(result.create[0].payload).toMatchObject({ membershipStatus: "active", access: { role: "admin", status: "active" } });
+  });
+});
+
 describe("importación contra el Firestore simulado", () => {
   it("crea borradores sin publicar y un segundo ensayo no planea escrituras", async () => {
     const db = new FakeFirestore();
     const csv = readFileSync(FIXTURE, "utf8");
     const first = planMemberCsv(csv, NONE, NONE);
     for (const item of first.create) {
-      await createMember(db, ACTOR, item.payload);
+      const { access, ...member } = item.payload;
+      await createMember(db, ACTOR, member, access);
     }
 
     const members = await listMembers(db);
