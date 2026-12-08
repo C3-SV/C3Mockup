@@ -13,24 +13,28 @@ export const adminModules: AdminModule[] = [
     label: "Dashboard",
     href: "/admin",
     icon: FiGrid,
+    adminOnly: true,
   },
   {
     id: "events",
     label: "Eventos",
     href: "/admin/events",
     icon: FiCalendar,
+    adminOnly: true,
   },
   {
     id: "members",
     label: "Miembros",
     href: "/admin/members",
     icon: FiUser,
+    adminOnly: true,
   },
   {
     id: "users",
     label: "Usuarios",
     href: "/admin/users",
     icon: FiUsers,
+    adminOnly: true,
   },
   {
     id: "directory-footer",
