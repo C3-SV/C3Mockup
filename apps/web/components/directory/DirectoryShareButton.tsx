@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { DirectoryIcon } from "@c3/ui/directory";
 
 export function DirectoryShareButton({ displayName, url }: { displayName: string; url: string }) {
   const [status, setStatus] = useState("");
@@ -23,7 +24,8 @@ export function DirectoryShareButton({ displayName, url }: { displayName: string
   return (
     <div>
       <button type="button" onClick={share} className="c3-directorio__compartir">
-        Compartir tarjeta
+        <DirectoryIcon name="share" />
+        <span>Compartir tarjeta</span>
       </button>
       {status ? <span role="status" className="c3-directorio__share-status">{status}</span> : null}
     </div>

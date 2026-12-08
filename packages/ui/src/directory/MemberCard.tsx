@@ -1,5 +1,6 @@
 import { isCardAction, type CardActionKind, type PublicMemberCard } from "@c3/config";
 import type { ReactNode } from "react";
+import { DirectoryIcon } from "./icons";
 
 /** Pie de la tarjeta. Lo decide quien la usa: la web y la vista previa del admin pasan el valor que corresponda. */
 export type DirectoryCardFooter = {
@@ -81,8 +82,16 @@ export function MemberCard({ card, footer, logoSrc, headerLogoSrc, actionContent
                   return (
                     <li key={entry.id} data-card-action={entry.action}>
                       {actionContents[entry.action] ?? (
-                        <a className="c3-directorio__enlace" href={fallbackHref}>
-                          {entry.action === "save-contact" ? "Guardar contacto" : "Dejar un mensaje"}
+                        <a
+                          className={
+                            entry.action === "save-contact"
+                              ? "c3-directorio__enlace c3-directorio__enlace--primario"
+                              : "c3-directorio__enlace"
+                          }
+                          href={fallbackHref}
+                        >
+                          <DirectoryIcon name={entry.action} />
+                          <span>{entry.action === "save-contact" ? "Guardar contacto" : "Dejar un mensaje"}</span>
                         </a>
                       )}
                     </li>
@@ -97,12 +106,9 @@ export function MemberCard({ card, footer, logoSrc, headerLogoSrc, actionContent
                       target={external ? "_blank" : undefined}
                       rel={external ? "noopener noreferrer" : undefined}
                     >
+                      <DirectoryIcon name={entry.type} />
                       <span>{entry.label}</span>
-                      {external ? (
-                        <span className="c3-directorio__flecha" aria-hidden="true">
-                          ↗
-                        </span>
-                      ) : null}
+                      {external ? <DirectoryIcon name="external" /> : null}
                     </a>
                   </li>
                 );
@@ -123,7 +129,8 @@ export function MemberCard({ card, footer, logoSrc, headerLogoSrc, actionContent
           <img className="c3-directorio__pie-imagen" src={footer.imageUrl} alt="" loading="lazy" />
         ) : null}
         <a className="c3-directorio__pie-enlace" href={footer.ctaUrl} target="_blank" rel="noopener noreferrer">
-          {footer.ctaLabel} <span aria-hidden="true">↗</span>
+          <span>{footer.ctaLabel}</span>
+          <DirectoryIcon name="external" />
         </a>
       </footer>
     </>

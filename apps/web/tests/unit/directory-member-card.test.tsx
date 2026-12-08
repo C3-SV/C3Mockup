@@ -35,7 +35,7 @@ function renderCard(card: PublicMemberCard, footer: DirectoryCardFooter = FOOTER
 /** Nodos hoja sin texto dentro de la tarjeta: un campo opcional vacío no debe dejar cajas huecas. */
 function emptyNodes(container: HTMLElement): string[] {
   return [...container.querySelectorAll("*")]
-    .filter((el) => el.tagName !== "IMG" && el.children.length === 0 && el.textContent?.trim() === "")
+    .filter((el) => el.tagName !== "IMG" && !el.closest("svg") && el.children.length === 0 && el.textContent?.trim() === "")
     .map((el) => el.tagName.toLowerCase());
 }
 
@@ -55,6 +55,21 @@ describe("MemberCard compartida", () => {
     expect(emptyNodes(container)).toEqual([]);
     expect(container.querySelector("ul")).toBeNull();
     expect(screen.getByText("Ingeniera de datos")).toBeInTheDocument();
+  });
+
+  it("cada enlace lleva su ícono de trazo decorativo y Guardar contacto es la acción principal", () => {
+    const { container } = renderCard({
+      ...CARD,
+      links: [{ id: "g", kind: "action", action: "save-contact", visible: true }, ...CARD.links],
+    });
+
+    const items = [...container.querySelectorAll("ul li a")];
+    expect(items.length).toBeGreaterThan(1);
+    for (const link of items) {
+      expect(link.querySelector("svg[aria-hidden='true']")).not.toBeNull();
+    }
+    expect(container.querySelector("[data-card-action='save-contact'] a")).toHaveClass("c3-directorio__enlace--primario");
+    expect(container.querySelector("ul")?.textContent).not.toContain("↗");
   });
 
   it("conserva el orden de los enlaces", () => {

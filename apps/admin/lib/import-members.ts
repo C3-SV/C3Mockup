@@ -171,7 +171,9 @@ function contactLinks(c: { contactEmail: string; phone: string; whatsapp: string
     ["imp-whatsapp", "whatsapp", "WhatsApp", number(c.whatsapp || c.phone)],
     ["imp-linkedin", "linkedin", "LinkedIn", c.linkedin],
   ];
-  return items.filter(([, , , url]) => url).map(([id, type, label, url]) => ({ id, type, label, url, visible: false }));
+  const links = items.filter(([, , , url]) => url).map(([id, type, label, url]) => ({ id, type, label, url, visible: false }));
+  // «Guardar contacto» va primero: es la acción principal de la tarjeta (solo usa lo que la persona muestre).
+  return [{ id: "imp-save-contact", kind: "action", action: "save-contact", visible: true }, ...links];
 }
 
 /** role, accessEnabled y published del CSV: el acceso del usuario o el motivo del error de la fila. */
