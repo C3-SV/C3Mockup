@@ -210,20 +210,25 @@ describe("planMemberCsv", () => {
 describe("acceso, publicación y contactos del CSV", () => {
   const plan = (over: Partial<ImportRow>) => planMemberImport([row(over)], NONE, NONE);
 
-  it("guarda teléfono, WhatsApp, LinkedIn y correo como enlaces ocultos", () => {
+  it("guarda teléfono, WhatsApp, LinkedIn y correo como enlaces ocultos, y createMember los acepta", async () => {
     const [created] = plan({
       contactEmail: "ana@example.com",
       phone: "50370000000",
       whatsapp: "https://wa.me/50370000000",
       linkedin: "https://www.linkedin.com/in/ana",
     }).create;
+    const { access, ...member } = created.payload;
 
-    expect(created.payload.links).toEqual([
+    const db = new FakeFirestore();
+    const detail = await createMember(db, ACTOR, member, access);
+
+    expect(detail.card.links).toEqual([
       expect.objectContaining({ type: "email", url: "mailto:ana@example.com", visible: false }),
       expect.objectContaining({ type: "phone", url: "tel:+50370000000", visible: false }),
       expect.objectContaining({ type: "whatsapp", url: "https://wa.me/50370000000", visible: false }),
       expect.objectContaining({ type: "linkedin", visible: false }),
     ]);
+    expect(detail.card.published).toBe(false);
   });
 
   it("un administrador con accessEnabled queda activo; sin accessEnabled, inactivo", () => {
