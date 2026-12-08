@@ -125,6 +125,13 @@ describe("lista y búsqueda", () => {
     expect(filterMembers(list, "", "active").map((m) => m.id)).toEqual(["1"]);
   });
 
+  it("filtra por área y por publicación de la tarjeta", () => {
+    expect(filterMembers(list, "", "all", "Crea").map((m) => m.id)).toEqual(["2"]);
+    expect(filterMembers(list, "", "all", "", "published").map((m) => m.id)).toEqual(["1"]);
+    expect(filterMembers(list, "", "all", "", "draft").map((m) => m.id)).toEqual(["2"]);
+    expect(filterMembers(list, "compite", "all").map((m) => m.id)).toEqual(["1"]);
+  });
+
   it("convierte el detalle guardado en fila de la lista", () => {
     expect(toListItem(ana)).toEqual({
       id: "m-1",

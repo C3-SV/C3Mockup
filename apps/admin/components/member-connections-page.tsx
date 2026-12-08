@@ -9,6 +9,7 @@ import {
   type OwnConnectionView,
 } from "@/lib/admin-api";
 import { useAdminData } from "./admin-provider";
+import { AdminMain } from "./admin-shell";
 import { EmptyState, ErrorState, LoadingSkeleton } from "./admin-primitives";
 
 /** Bandeja privada de conexiones. Sin refresco en segundo plano; carga páginas de 20 mensajes. */
@@ -78,10 +79,9 @@ export function MemberConnectionsPage() {
   }
 
   return (
-    <main className="mx-auto grid w-full max-w-4xl gap-6 px-4 py-8 sm:px-6">
+    <AdminMain>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold tracking-tight text-ink">Mis conexiones</h1>
-        <Button href="/mi-perfil" variant="secondary" className="min-h-11">Volver a mi perfil</Button>
       </div>
       <p className="text-sm text-muted">Los mensajes y la información que comparten contigo se eliminan después de 180 días.</p>
       {error ? <ErrorState description={error} onRetry={() => void load()} /> : null}
@@ -116,6 +116,6 @@ export function MemberConnectionsPage() {
       </div>
       {status ? <p role="status" aria-live="polite" className="text-sm text-muted">{status}</p> : null}
       {nextCursor ? <Button variant="secondary" className="min-h-11 justify-self-start" disabled={loading} onClick={() => void load(nextCursor)}>Cargar más</Button> : null}
-    </main>
+    </AdminMain>
   );
 }

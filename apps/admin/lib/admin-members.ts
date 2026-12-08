@@ -138,13 +138,24 @@ export function toListItem(member: AdminMemberDetail): AdminMemberListItem {
   };
 }
 
-/** Búsqueda por nombre, correo o cargo; el estado filtra por membresía. */
-export function filterMembers(members: AdminMemberListItem[], search: string, status: MemberStatusFilter) {
+export type MemberPublishedFilter = "all" | "published" | "draft";
+
+/** Búsqueda por nombre, correo, cargo o área; filtra por membresía, área exacta y publicación de la tarjeta. */
+export function filterMembers(
+  members: AdminMemberListItem[],
+  search: string,
+  status: MemberStatusFilter,
+  department = "",
+  published: MemberPublishedFilter = "all",
+) {
   const query = normalizeSearchText(search);
   return members.filter(
     (member) =>
       (status === "all" || member.membershipStatus === status) &&
-      (!query || normalizeSearchText(`${member.fullName} ${member.email} ${member.position}`).includes(query)),
+      (!department || member.department === department) &&
+      (published === "all" || member.published === (published === "published")) &&
+      (!query ||
+        normalizeSearchText(`${member.fullName} ${member.email} ${member.position} ${member.department}`).includes(query)),
   );
 }
 

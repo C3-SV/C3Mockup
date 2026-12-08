@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { SessionShell } from "@/components/admin-app";
 import { AdminAuthGate } from "@/components/admin-auth-gate";
 import { AdminProvider } from "@/components/admin-provider";
 
@@ -19,7 +20,9 @@ export default function MiPerfilLayout({
 }>) {
   return (
     <AdminProvider>
-      <AdminAuthGate>{children}</AdminAuthGate>
+      <AdminAuthGate>
+        <SessionShell>{children}</SessionShell>
+      </AdminAuthGate>
     </AdminProvider>
   );
 }

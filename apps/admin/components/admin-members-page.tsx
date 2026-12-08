@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { FiEdit3, FiExternalLink, FiLink, FiSearch, FiUserPlus } from "react-icons/fi";
 import { Badge, Button, Card, Field, Input, Select, Table, Td, Th, Tr } from "@c3/ui";
 import {
@@ -11,6 +11,7 @@ import {
   publicMemberUrl,
   toListItem,
   updateMember,
+  type MemberPublishedFilter,
   type MemberStatusFilter,
 } from "@/lib/admin-members";
 import type { AdminFeedback, AdminMemberListItem } from "@/lib/admin-types";
@@ -52,6 +53,8 @@ export function AdminMembersPage() {
   const [loadError, setLoadError] = useState("");
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<MemberStatusFilter>("all");
+  const [department, setDepartment] = useState("");
+  const [published, setPublished] = useState<MemberPublishedFilter>("all");
   const [feedback, setFeedback] = useState<AdminFeedback>(idleFeedback);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [unpublishTarget, setUnpublishTarget] = useState<AdminMemberListItem | null>(null);
@@ -134,7 +137,12 @@ export function AdminMembersPage() {
     }
   }
 
-  const visibleMembers = filterMembers(members, search, status);
+  const departments = useMemo(
+    () => [...new Set(members.map((member) => member.department).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es")),
+    [members],
+  );
+  const visibleMembers = filterMembers(members, search, status, department, published);
+  const hasFilters = Boolean(search || department) || status !== "all" || published !== "all";
 
   return (
     <AdminMain>
@@ -154,15 +162,15 @@ export function AdminMembersPage() {
       <StorageUsageNotice />
 
       <Card className="flex flex-col gap-4 p-4 lg:flex-row lg:items-end lg:justify-between">
-        <div className="grid flex-1 gap-4 md:grid-cols-2">
-          <Field label="Buscar por nombre, correo o cargo">
+        <div className="grid flex-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+          <Field label="Buscar por nombre, correo, cargo o área">
             <div className="relative">
               <FiSearch className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" aria-hidden="true" />
               <Input
                 type="search"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                placeholder="Nombre, correo o cargo"
+                placeholder="Nombre, correo, cargo o área"
                 className="pl-9"
               />
             </div>
@@ -175,11 +183,44 @@ export function AdminMembersPage() {
               <option value="inactive">Inactivas</option>
             </Select>
           </Field>
+
+          <Field label="Área">
+            <Select value={department} onChange={(event) => setDepartment(event.target.value)}>
+              <option value="">Todas</option>
+              {departments.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </Select>
+          </Field>
+
+          <Field label="Tarjeta">
+            <Select value={published} onChange={(event) => setPublished(event.target.value as MemberPublishedFilter)}>
+              <option value="all">Todas</option>
+              <option value="published">Publicadas</option>
+              <option value="draft">Borradores</option>
+            </Select>
+          </Field>
         </div>
 
         {!loading && !loadError ? (
           <p className="text-sm text-muted" aria-live="polite">
             {visibleMembers.length} de {members.length}
+            {hasFilters ? (
+              <button
+                type="button"
+                className="ml-3 min-h-11 font-medium text-brand underline"
+                onClick={() => {
+                  setSearch("");
+                  setStatus("all");
+                  setDepartment("");
+                  setPublished("all");
+                }}
+              >
+                Limpiar filtros
+              </button>
+            ) : null}
           </p>
         ) : null}
       </Card>
@@ -197,7 +238,7 @@ export function AdminMembersPage() {
       ) : visibleMembers.length === 0 ? (
         <EmptyState
           title="Ningún miembro coincide con los filtros"
-          description="Cambia la búsqueda o la membresía para ver más miembros."
+          description="Cambia la búsqueda o los filtros para ver más miembros."
         />
       ) : (
         <Table>

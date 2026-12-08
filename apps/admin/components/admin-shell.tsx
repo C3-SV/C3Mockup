@@ -54,7 +54,7 @@ function SidebarContent({
           C3
         </span>
         <div className="min-w-0">
-          <p className="truncate text-sm font-semibold text-ink">Panel administrativo</p>
+          <p className="truncate text-sm font-semibold text-ink">{session.role === "admin" ? "Panel administrativo" : "Mi espacio"}</p>
           <p className="truncate text-xs text-muted">Competitive Coding Club</p>
         </div>
       </div>

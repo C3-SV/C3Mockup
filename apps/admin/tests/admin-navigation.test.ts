@@ -22,4 +22,11 @@ describe("navegación del panel", () => {
       expect(hrefs).toEqual(expect.arrayContaining(["/mi-perfil", "/mi-perfil/conexiones"]));
     }
   });
+
+  it("un miembro solo ve Mi perfil y Mis conexiones; el admin ve todo", () => {
+    expect(navigationFor("member").map((entry) => entry.href)).toEqual(["/mi-perfil", "/mi-perfil/conexiones"]);
+    expect(navigationFor("admin").map((entry) => entry.href)).toEqual(
+      expect.arrayContaining(["/admin", "/admin/events", "/admin/members", "/admin/users", "/admin/settings/footer"]),
+    );
+  });
 });

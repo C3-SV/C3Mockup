@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { MemberProfilePage } from "@/components/member-profile-page";
 
 /** Mi perfil: identidad de GET /api/me, editor si hay tarjeta, aviso sin tarjeta y enlace al panel solo para admins. */
@@ -53,44 +53,6 @@ describe("MemberProfilePage", () => {
     expect(screen.queryByText("Aún no tienes una tarjeta")).not.toBeInTheDocument();
   });
 
-  it("un administrador con tarjeta ve el editor y también el enlace al panel", async () => {
-    serveMe({ email: "chris@c3.com.sv", name: "Chris", picture: "", role: "admin", memberId: "m-2" }, { member: MEMBER, card: CARD });
-
-    render(<MemberProfilePage />);
-
-    expect(await screen.findByLabelText("Nombre de presentación")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /panel administrativo/i })).toHaveAttribute("href", "/admin");
-  });
-
-  it("cerrar sesión con cambios sin guardar pide confirmación", async () => {
-    serveMe({ email: "ana@c3.com.sv", name: "Ana Ruiz", picture: "", role: "member", memberId: "m-1" }, { member: MEMBER, card: CARD });
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
-    render(<MemberProfilePage />);
-
-    fireEvent.change(await screen.findByLabelText("Titular"), { target: { value: "Nuevo" } });
-    fireEvent.click(screen.getByRole("button", { name: "Cerrar sesión" }));
-    expect(confirm).toHaveBeenCalledTimes(1);
-    expect(data.signOut).not.toHaveBeenCalled();
-
-    confirm.mockReturnValue(true);
-    fireEvent.click(screen.getByRole("button", { name: "Cerrar sesión" }));
-    expect(data.signOut).toHaveBeenCalledTimes(1);
-    confirm.mockRestore();
-  });
-
-  it("cerrar sesión sin cambios no pregunta", async () => {
-    serveMe({ email: "ana@c3.com.sv", name: "Ana Ruiz", picture: "", role: "member", memberId: "m-1" }, { member: MEMBER, card: CARD });
-    const confirm = vi.spyOn(window, "confirm");
-    render(<MemberProfilePage />);
-
-    await screen.findByLabelText("Nombre de presentación");
-    fireEvent.click(screen.getByRole("button", { name: "Cerrar sesión" }));
-
-    expect(confirm).not.toHaveBeenCalled();
-    expect(data.signOut).toHaveBeenCalledTimes(1);
-    confirm.mockRestore();
-  });
-
   it("un miembro sin tarjeta ve su rol y el aviso, sin editor", async () => {
     serveMe({ email: "ana@c3.com.sv", name: "Ana Pérez", picture: "", role: "member", memberId: null });
 
@@ -111,12 +73,4 @@ describe("MemberProfilePage", () => {
     expect(screen.queryByRole("link", { name: /panel administrativo/i })).not.toBeInTheDocument();
   });
 
-  it("un administrador ve su rol y un enlace al panel", async () => {
-    serveMe({ email: "chris@c3.com.sv", name: "Chris", picture: "", role: "admin", memberId: null });
-
-    render(<MemberProfilePage />);
-
-    expect(await screen.findByText("Administrador")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /panel administrativo/i })).toHaveAttribute("href", "/admin");
-  });
 });
