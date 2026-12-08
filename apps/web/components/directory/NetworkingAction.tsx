@@ -2,6 +2,7 @@
 
 import { useId, useRef, useState, type FormEvent } from "react";
 import type { CardActionKind } from "@c3/config";
+import { DirectoryIcon } from "@c3/ui/directory";
 
 type Props = { action: CardActionKind; slug: string; displayName: string };
 
@@ -17,8 +18,12 @@ export function NetworkingAction({ action, slug, displayName }: Props) {
 
   if (action === "save-contact") {
     return (
-      <a className="c3-directorio__enlace" href={`/api/directorio/${encodeURIComponent(slug)}/contact.vcf`}>
-        Guardar contacto
+      <a
+        className="c3-directorio__enlace c3-directorio__enlace--primario"
+        href={`/api/directorio/${encodeURIComponent(slug)}/contact.vcf`}
+      >
+        <DirectoryIcon name="save-contact" />
+        <span>Guardar contacto</span>
       </a>
     );
   }
@@ -64,7 +69,10 @@ export function NetworkingAction({ action, slug, displayName }: Props) {
 
   return (
     <details id="dejar-un-mensaje" className="c3-directorio__mensaje">
-      <summary className="c3-directorio__enlace">Dejar un mensaje</summary>
+      <summary className="c3-directorio__enlace">
+        <DirectoryIcon name="leave-message" />
+        <span>Dejar un mensaje</span>
+      </summary>
       <form className="c3-directorio__mensaje-form" onSubmit={submit}>
         <p>Deja tu información para {displayName}. La compartiremos con esta persona para que pueda contactarte.</p>
         <label htmlFor={contactId}>¿Quién eres y cómo puedo contactarte?</label>

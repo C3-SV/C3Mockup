@@ -71,7 +71,7 @@ describe("planMemberImport", () => {
           position: "Ingeniera",
           department: "Compite",
           membershipStatus: "active",
-          links: [],
+          links: [{ id: "imp-save-contact", kind: "action", action: "save-contact", visible: true }],
           access: { role: "member", status: "active" },
         },
       },
@@ -223,6 +223,7 @@ describe("acceso, publicación y contactos del CSV", () => {
     const detail = await createMember(db, ACTOR, member, access);
 
     expect(detail.card.links).toEqual([
+      { id: "imp-save-contact", kind: "action", action: "save-contact", visible: true },
       expect.objectContaining({ type: "email", url: "mailto:ana@example.com", visible: false }),
       expect.objectContaining({ type: "phone", url: "tel:+50370000000", visible: false }),
       expect.objectContaining({ type: "whatsapp", url: "https://wa.me/50370000000", visible: false }),
