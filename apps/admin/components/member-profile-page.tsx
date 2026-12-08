@@ -7,7 +7,7 @@ import { fetchMe } from "@/lib/admin-api";
 import type { AdminSession, OwnCardView, OwnMemberView } from "@/lib/admin-types";
 import { roleLabels } from "@/lib/admin-users";
 import { useAdminData } from "./admin-provider";
-import { AdminMain } from "./admin-shell";
+import { AdminMain, AdminTopbar } from "./admin-shell";
 import { EmptyState, ErrorState, LoadingSkeleton } from "./admin-primitives";
 import { MemberProfileEditor } from "./member-profile-editor";
 import { MemberNetworkingTools } from "./member-networking-tools";
@@ -82,7 +82,11 @@ export function MemberProfilePage() {
 
   return (
     <AdminMain>
-        <h1 className="text-2xl font-semibold tracking-tight text-ink">Mi perfil</h1>
+        <AdminTopbar
+          breadcrumbs={[{ label: "Mi espacio" }, { label: "Mi perfil" }]}
+          title="Mi perfil"
+          description="Tu cuenta y tu tarjeta del directorio."
+        />
 
         {loading ? (
           <Card className="grid gap-3 p-6">

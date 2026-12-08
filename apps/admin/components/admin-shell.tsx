@@ -30,7 +30,7 @@ export function AdminTopbar(props: {
 /** Área de contenido: ancho máximo y separación uniforme entre bloques. */
 export function AdminMain({ children }: { children: ReactNode }) {
   return (
-    <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8">
+    <main id="contenido" tabIndex={-1} className="min-w-0 flex-1 px-4 py-6 focus:outline-none sm:px-6 lg:px-8">
       <div className="mx-auto grid w-full max-w-6xl gap-6">{children}</div>
     </main>
   );
@@ -71,7 +71,7 @@ function SidebarContent({
               onClick={onNavigate}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand/40",
+                "flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand/40",
                 active ? "bg-brand-soft text-brand" : "text-muted hover:bg-subtle hover:text-ink",
               )}
             >
@@ -87,7 +87,7 @@ function SidebarContent({
           <p className="truncate text-sm font-medium text-ink">{session.name || session.email}</p>
           {session.name ? <p className="truncate text-xs text-muted">{session.email}</p> : null}
         </div>
-        <Button variant="ghost" size="sm" className="w-full justify-start" onClick={onSignOut}>
+        <Button variant="ghost" className="min-h-11 w-full justify-start" onClick={onSignOut}>
           <FiLogOut aria-hidden="true" />
           Cerrar sesión
         </Button>
@@ -137,6 +137,12 @@ function AdminShellFrame({
 
   return (
     <div className="flex min-h-screen">
+      <a
+        href="#contenido"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:rounded-lg focus:bg-surface focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-brand focus:shadow-lg"
+      >
+        Saltar al contenido
+      </a>
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 border-r border-line bg-surface lg:block">
         <SidebarContent session={session} onSignOut={onSignOut} />
       </aside>
@@ -164,16 +170,16 @@ function AdminShellFrame({
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-line bg-surface px-4 lg:hidden">
+        <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-line bg-surface px-4 lg:hidden">
           <button
             type="button"
             onClick={() => setMobileOpen(true)}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-line text-ink hover:bg-subtle"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-line text-ink hover:bg-subtle"
             aria-label="Abrir menú"
           >
             <FiMenu aria-hidden="true" />
           </button>
-          <span className="text-sm font-semibold text-ink">Panel administrativo</span>
+          <span className="text-sm font-semibold text-ink">{session.role === "admin" ? "Panel administrativo" : "Mi espacio"}</span>
         </header>
 
         {children}
