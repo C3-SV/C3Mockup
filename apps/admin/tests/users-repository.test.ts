@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createUser, listUsers, resolveUserForAuth, updateUser } from "@/lib/users-repository";
+import { createUser, listUsers, memberAccessOpen, resolveUserForAuth, updateUser } from "@/lib/users-repository";
 import { FakeFirestore, type Data } from "./helpers/fake-firestore";
 
 /**
@@ -48,12 +48,18 @@ describe("resolveUserForAuth", () => {
     seedUser(db, "socia@c3.com.sv");
     seedUser(db, "admin@c3.com.sv", { role: "admin" });
     vi.stubEnv("DIRECTORY_MEMBER_ACCESS", "");
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-18T23:59:00-06:00"));
     try {
+      expect(memberAccessOpen()).toBe(false);
       await expect(login(db, "uid-m", "socia@c3.com.sv")).rejects.toMatchObject({ status: 403, message: DENIED });
       expect(db.read("users", "socia@c3.com.sv")).toMatchObject({ authUid: null });
       expect(db.read("authUids", "uid-m")).toBeUndefined();
       await expect(login(db, "uid-a", "admin@c3.com.sv")).resolves.toMatchObject({ role: "admin" });
+      vi.setSystemTime(new Date("2026-12-19T00:00:00-06:00"));
+      expect(memberAccessOpen()).toBe(true);
     } finally {
+      vi.useRealTimers();
       vi.unstubAllEnvs();
       process.env.DIRECTORY_MEMBER_ACCESS = "enabled";
     }

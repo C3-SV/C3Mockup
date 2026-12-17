@@ -153,6 +153,14 @@ function toPublicUser(user: StoredUser): PublicUser {
  * Resuelve el usuario de una identidad ya verificada. El acceso habitual (UID ya vinculado) es una sola lectura; solo
  * el primer acceso vincula el UID (usuario + reserva authUids/{uid}) en una transacción.
  */
+/** Apertura del Directorio a los miembros: sábado 19-dic-2026, 00:00 en El Salvador (UTC-6, sin horario de verano). */
+export const MEMBER_ACCESS_OPENS_AT = Date.parse("2026-12-19T00:00:00-06:00");
+
+/** Abierto a partir de la fecha de lanzamiento, o antes si `DIRECTORY_MEMBER_ACCESS=enabled` (adelantarlo a mano). */
+export function memberAccessOpen(now = Date.now()) {
+  return process.env.DIRECTORY_MEMBER_ACCESS === "enabled" || now >= MEMBER_ACCESS_OPENS_AT;
+}
+
 export async function resolveUserForAuth(db: UserStore, identity: AuthIdentity): Promise<StoredUser> {
   const email = normalizeEmail(identity.email);
   if (email === null) {
@@ -164,7 +172,7 @@ export async function resolveUserForAuth(db: UserStore, identity: AuthIdentity):
     throw new ApiError(403, DENIED);
   }
   // Interruptor de lanzamiento: hasta que se active, solo entran administradores (el Directorio es una sorpresa).
-  if (user.role === "member" && process.env.DIRECTORY_MEMBER_ACCESS !== "enabled") {
+  if (user.role === "member" && !memberAccessOpen()) {
     throw new ApiError(403, DENIED);
   }
   if (user.authUid === identity.uid) {
