@@ -122,7 +122,7 @@ Garantías: toda tarjeta queda en borrador; los contactos quedan como enlaces oc
 
 ### 5.2 Acceso anticipado y lanzamiento (19-dic-2026)
 
-`DIRECTORY_MEMBER_ACCESS` (Vercel, `apps/admin`, **Production y Preview**) debe estar **vacía** hasta el lanzamiento: solo los administradores entran. Para abrir el acceso a los miembros activos, ponla en `enabled` y vuelve a desplegar. Para cerrarlo de nuevo, vacíala. No se envían correos ni invitaciones: cada persona entra por su cuenta con Google.
+El acceso de los miembros se abre **solo**, el sábado 19-dic-2026 a las 00:00 (El Salvador); no hay que desplegar ni cambiar nada ese día. `DIRECTORY_MEMBER_ACCESS` (Vercel, `apps/admin`, **Production y Preview**) debe estar **vacía** hasta entonces: solo los administradores entran. Para adelantar la apertura, ponla en `enabled` y vuelve a desplegar. Para cerrarlo de nuevo, vacíala. No se envían correos ni invitaciones: cada persona entra por su cuenta con Google.
 
 ## 6. Revertir acceso
 
