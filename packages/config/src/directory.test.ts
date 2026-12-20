@@ -202,8 +202,13 @@ describe("apariencia", () => {
 });
 
 describe("validateOwnerCardInput", () => {
+  it("acepta un cargo válido, lo recorta y rechaza cargos vacíos o fuera del límite", () => {
+    expect(validateOwnerCardInput({ position: "  Mentora técnica  " })).toEqual({ ok: true, fields: { position: "Mentora técnica" } });
+    expect(validateOwnerCardInput({ position: " " }).ok).toBe(false);
+    expect(validateOwnerCardInput({ position: "a".repeat(MAX_NAME + 1) }).ok).toBe(false);
+  });
   it("solo permite los campos editables por el dueño, en ese orden", () => {
-    expect(OWNER_EDITABLE_FIELDS).toEqual(["displayName", "headline", "bio", "links", "accent"]);
+    expect(OWNER_EDITABLE_FIELDS).toEqual(["displayName", "position", "headline", "bio", "links", "accent"]);
   });
 
   it("permite ordenar acciones internas con enlaces, pero nunca convertirlas en URL", () => {
@@ -242,7 +247,6 @@ describe("validateOwnerCardInput", () => {
   it.each([
     "slug",
     "published",
-    "position",
     "department",
     "avatarUrl",
     "avatar",

@@ -86,12 +86,13 @@ export type CardAppearance = {
 
 export const DEFAULT_APPEARANCE: CardAppearance = { accent: "compite" };
 
-/** Campos que el dueño puede cambiar desde su perfil. Todo lo demás (slug, publicación, cargo, rol…) es del admin. */
-export const OWNER_EDITABLE_FIELDS = ["displayName", "headline", "bio", "links", "accent"] as const;
+/** Campos que el dueño puede cambiar desde su perfil. El área, la publicación y el rol de acceso son del admin. */
+export const OWNER_EDITABLE_FIELDS = ["displayName", "position", "headline", "bio", "links", "accent"] as const;
 
 /** Solo los campos presentes en la petición: nunca el registro entero. */
 export type OwnerCardFields = {
   displayName?: string;
+  position?: string;
   headline?: string;
   bio?: string;
   links?: CardEntry[];
@@ -315,6 +316,11 @@ export function validateOwnerCardInput(input: unknown): OwnerCardResult {
     const displayName = readText(data.displayName, MAX_NAME, true);
     if (displayName === null) errors.push(`Nombre de presentación: obligatorio, máximo ${MAX_NAME} caracteres.`);
     else fields.displayName = displayName;
+  }
+  if (data.position !== undefined) {
+    const position = readText(data.position, MAX_NAME, true);
+    if (position === null) errors.push(`Cargo: obligatorio, máximo ${MAX_NAME} caracteres.`);
+    else fields.position = position;
   }
   if (data.headline !== undefined) {
     const headline = readText(data.headline, MAX_HEADLINE, false);

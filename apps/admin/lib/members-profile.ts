@@ -24,7 +24,7 @@ import type { MediaStore } from "./storage/r2";
  * Tarjeta propia, foto de perfil y su objeto en R2 (spec 2026-12-07 §2, §3 y §5).
  *
  * - La identidad llega siempre del llamador verificado (memberId del token o de la ruta de admin), nunca del cuerpo.
- * - Editar la tarjeta escribe solo los campos enviados (tx.update): no pisa publicación, cargo ni cambios del admin.
+ * - Editar la tarjeta escribe solo los campos enviados. Si cambia el cargo, lo sincroniza con el miembro en la misma transacción.
  * - Subir una foto: comprobaciones previas sin escribir; el objeto va a R2 antes que Firestore; una transacción guarda
  *   la clave, ajusta el presupuesto y el límite de subidas; si la transacción falla se borra el objeto nuevo; la foto
  *   anterior se borra solo después de confirmar y solo si la clave es de este miembro.
@@ -125,7 +125,7 @@ function cardChanges(fields: OwnerCardFields, nowIso: string): Record<string, un
   return { ...rest, ...(accent === undefined ? {} : { appearance: { accent } }), updatedAt: nowIso };
 }
 
-/** Edita la tarjeta propia. Los campos que no están en la lista blanca (publicación, cargo, slug…) son 400. */
+/** Edita la tarjeta propia. Los campos que no están en la lista blanca (publicación, área, slug…) son 400. */
 export async function updateOwnCard(
   db: ProfileStore,
   memberId: string | null,
@@ -139,6 +139,9 @@ export async function updateOwnCard(
       throw new ApiError(400, checked.errors.join(" "));
     }
     tx.update(owner.cardRef, cardChanges(checked.fields, nowIso));
+    if (checked.fields.position !== undefined) {
+      tx.update(db.doc(`members/${owner.id}`), { position: checked.fields.position, updatedAt: nowIso });
+    }
   });
 
   const profile = await getOwnMemberProfile(db, memberId);

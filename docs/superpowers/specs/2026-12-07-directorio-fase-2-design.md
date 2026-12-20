@@ -25,7 +25,7 @@ Commit `91b81bb`, tag `directorio-fase-1-completa`. Pasan lint, typecheck, build
 | Límite de frecuencia: 10 subidas/hora por tarjeta, contadores en la misma transacción | Barato y seguro ante concurrencia |
 | Presupuesto: doc `storageStats/c3-media {bytes, objects}` actualizado con la misma transacción; `R2_BUDGET_BYTES` (por defecto 2 GiB); ≥ 90 % aviso, ≥ 95 % bloquea subidas nuevas (borrar/reemplazar por algo menor sigue permitido) ; `GET /api/storage` (admin); script `storage:reconcile` (dry-run) recalcula desde R2 | Sin listar el bucket en cada subida. Es consumo del bucket, no de la cuenta Cloudflare: el consumo global no es verificable con estas credenciales |
 | Editable por el dueño (lista explícita en `@c3/config`): `displayName, headline, bio, links, accent`. Escritura por campos (`tx.update`) sobre `memberCards/{slug}` | No pisa cambios administrativos; el contacto público se expresa como enlaces |
-| Identidad siempre del token (`ctx.memberId`); membresía activa obligatoria; `published`, slug, cargo, área, rol: solo admin | Pedido |
+| Identidad siempre del token (`ctx.memberId`); membresía activa obligatoria; `published`, slug, área y rol de acceso: solo admin. El cargo es editable desde el 19-dic-2026 (ADR-0021) | Pedido |
 | `updateMember` (admin) sincroniza `displayName` de la tarjeta solo si aún era igual al `fullName` anterior | No pisa el nombre de presentación elegido por el dueño |
 | Tarjeta compartida: `MemberCard` + CSS pasan a `packages/ui` (presentacional, sin `next/image` ni `server-only`; recibe `logoSrc`); web y vista previa de admin usan el mismo componente. Admin importa los tokens `--c3-*` de `apps/web/app/ds/tokens*.css` y carga Montserrat | «Misma implementación» sin duplicar el DS. Riesgo: el build de admin depende de que Vercel incluya archivos fuera de su raíz (verificar) |
 | Footer: doc único `siteSettings/directoryFooter {text, ctaLabel, ctaUrl, image\|null}`; `ctaUrl` solo `https://c3.com.sv` o `*.c3.com.sv`; defaults en código (“Conectamos talento, tecnología y oportunidades.”, “Conoce C3”, `https://c3.com.sv`); la web lo lee en cada petición y si falla usa los defaults; imagen en `brand/directory/{uuid}.webp` | Un solo origen; no es un CMS |
@@ -48,7 +48,7 @@ Contrato público: igual que Fase 1 con `avatarUrl` resuelto y `footer` aparte.
 
 ## 5. UI
 
-- `/mi-perfil`: una pantalla; escritorio editor + vista previa sticky; móvil columna única con la vista previa tras el editor y barra de guardado. Secciones: Información personal (solo lectura: cargo/área), Enlaces (editor existente con subir/bajar, ocultar, borrar), Apariencia (3 swatches con nombre accesible), Vista previa. Estados: cambios pendientes, guardando, guardado, error; aviso al salir con cambios.
+- `/mi-perfil`: una pantalla; escritorio editor + vista previa sticky; móvil columna única con la vista previa tras el editor y barra de guardado. Secciones: Información personal (cargo editable, área de solo lectura), Enlaces (editor existente con subir/bajar, ocultar, borrar), Apariencia (3 swatches con nombre accesible), Vista previa. Estados: cambios pendientes, guardando, guardado, error; aviso al salir con cambios.
 - Admin: `/admin/settings/footer` (texto, CTA, imagen, aviso de almacenamiento) y subir/retirar foto en la ficha de miembro.
 
 ## 6. Fuera de alcance

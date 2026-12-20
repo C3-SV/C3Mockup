@@ -222,9 +222,20 @@ describe("PATCH /api/me", () => {
     expect(card("luis-mena").headline).toBe("");
   });
 
-  it("campos institucionales (published, cargo, slug) son 400 sin escribir", async () => {
-    for (const input of [{ published: true }, { position: "Directora" }, { slug: "otro" }]) {
-      const response = await mePATCH(request("/api/me", { method: "PATCH", token: "token-ana", ...jsonBody(input) }));
+  it("guarda el cargo propio para Mi perfil y la tarjeta pública", async () => {
+    const response = await mePATCH(
+      request("/api/me", { method: "PATCH", token: "token-ana", ...jsonBody({ position: "  Mentora técnica  " }) }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ ok: true, member: { position: "Mentora técnica", department: "Compite" } });
+    expect(card("ana-perez")).toMatchObject({ position: "Mentora técnica", department: "Compite" });
+    expect(card("luis-mena").position).toBe("Ingeniera");
+  });
+
+  it("área, publicación, permisos y slug son 400 y se rechaza todo el cambio", async () => {
+    for (const input of [{ published: true }, { department: "Crea" }, { role: "admin" }, { slug: "otro" }]) {
+      const response = await mePATCH(request("/api/me", { method: "PATCH", token: "token-ana", ...jsonBody({ position: "Mentora", ...input }) }));
       expect(response.status).toBe(400);
     }
     expect(card("ana-perez").published).toBe(false);

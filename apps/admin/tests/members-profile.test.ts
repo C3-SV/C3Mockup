@@ -137,7 +137,7 @@ describe("updateOwnCard", () => {
 
   it.each([
     ["published", { published: true }],
-    ["position", { position: "Directora" }],
+    ["department", { department: "Crea" }],
     ["slug", { slug: "otro" }],
     ["memberId", { memberId: "m-1" }],
     ["role", { role: "admin" }],

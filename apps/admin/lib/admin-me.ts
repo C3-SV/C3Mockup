@@ -4,23 +4,24 @@ import { toCardEntryDraft, toCardEntryInput } from "./admin-members";
 import type { CardEntryDraft, CardEntryInput, OwnCardView, OwnMemberView } from "./admin-types";
 
 /**
- * Edición propia de la tarjeta (/mi-perfil). Solo lleva lo que el dueño puede cambiar: nombre de presentación,
- * titular, biografía, enlaces y acento. Cargo, área, publicación y foto tienen sus propios caminos.
+ * Edición propia de la tarjeta (/mi-perfil): nombre de presentación, cargo, titular, biografía, enlaces y acento.
  */
 export type OwnCardDraft = {
   displayName: string;
+  position: string;
   headline: string;
   bio: string;
   accent: LineKey;
   links: CardEntryDraft[];
 };
 
-/** Cuerpo de PATCH /api/me: exactamente los campos de OWNER_EDITABLE_FIELDS. */
-export type OwnCardPayload = Omit<OwnCardDraft, "links"> & { links: CardEntryInput[] };
+/** El cargo solo se envía al cambiarlo, para respetar una edición de administración durante la sesión. */
+export type OwnCardPayload = Omit<OwnCardDraft, "links" | "position"> & { links: CardEntryInput[]; position?: string };
 
-export function toOwnDraft(card: OwnCardView): OwnCardDraft {
+export function toOwnDraft(card: OwnCardView, member: OwnMemberView): OwnCardDraft {
   return {
     displayName: card.displayName,
+    position: member.position,
     headline: card.headline,
     bio: card.bio,
     accent: card.appearance.accent,
@@ -28,9 +29,11 @@ export function toOwnDraft(card: OwnCardView): OwnCardDraft {
   };
 }
 
-export function toOwnPayload(draft: OwnCardDraft): OwnCardPayload {
+export function toOwnPayload(draft: OwnCardDraft, committedPosition: string): OwnCardPayload {
+  const position = draft.position.trim();
   return {
     displayName: draft.displayName.trim(),
+    ...(position === committedPosition.trim() ? {} : { position }),
     headline: draft.headline.trim(),
     bio: draft.bio.trim(),
     accent: draft.accent,
@@ -60,7 +63,7 @@ export function toPreviewCard(
   return toPublicCard({
     slug: base.slug,
     displayName: draft.displayName.trim() || member.fullName,
-    position: member.position,
+    position: draft.position.trim(),
     department: member.department,
     headline: draft.headline.trim(),
     bio: draft.bio.trim(),
@@ -76,10 +79,10 @@ export function errorMessage(error: unknown, fallback: string): string {
 }
 
 /** Guarda los campos de texto, enlaces y acento. */
-export async function saveOwnCard(token: string, draft: OwnCardDraft) {
+export async function saveOwnCard(token: string, draft: OwnCardDraft, committedPosition: string) {
   return fetchAdminApi<{ ok: true }>("/api/me", token, {
     method: "PATCH",
-    body: JSON.stringify(toOwnPayload(draft)),
+    body: JSON.stringify(toOwnPayload(draft, committedPosition)),
   });
 }
 

@@ -30,7 +30,7 @@ const MEMBER: OwnMemberView = { fullName: "Ana Ruiz", position: "Coordinadora", 
 
 describe("borrador propio", () => {
   it("convierte los enlaces guardados en valores escritos (sin mailto: ni tel:)", () => {
-    const draft = toOwnDraft(CARD);
+    const draft = toOwnDraft(CARD, MEMBER);
 
     expect(draft.links[0]).toMatchObject({ type: "email", value: "ana@c3.com.sv" });
     expect(draft.links[2]).toMatchObject({ type: "phone", value: "+50370000000" });
@@ -38,16 +38,16 @@ describe("borrador propio", () => {
   });
 
   it("el payload solo lleva los campos que el dueño puede editar", () => {
-    const payload = toOwnPayload(toOwnDraft(CARD));
+    const payload = toOwnPayload(toOwnDraft(CARD, MEMBER), MEMBER.position);
 
-    expect(Object.keys(payload).sort()).toEqual([...OWNER_EDITABLE_FIELDS].sort());
+    expect(Object.keys(payload).sort()).toEqual(OWNER_EDITABLE_FIELDS.filter((field) => field !== "position").sort());
     expect(payload.links[0]).toEqual({ id: "l1", type: "email", label: "Correo", url: "ana@c3.com.sv", visible: true });
   });
 
   it("isSameDraft detecta cambios de texto, acento y orden de enlaces", () => {
-    const base = toOwnDraft(CARD);
+    const base = toOwnDraft(CARD, MEMBER);
 
-    expect(isSameDraft(base, toOwnDraft(CARD))).toBe(true);
+    expect(isSameDraft(base, toOwnDraft(CARD, MEMBER))).toBe(true);
     expect(isSameDraft(base, { ...base, accent: "conecta" })).toBe(false);
     expect(isSameDraft(base, { ...base, links: [base.links[1], base.links[0], base.links[2]] })).toBe(false);
   });
@@ -55,7 +55,7 @@ describe("borrador propio", () => {
 
 describe("vista previa", () => {
   it("refleja nombre, titular, acento, foto y solo los enlaces visibles en orden", () => {
-    const draft = { ...toOwnDraft(CARD), displayName: "Ana", accent: "conecta" as const };
+    const draft = { ...toOwnDraft(CARD, MEMBER), displayName: "Ana", accent: "conecta" as const };
     const preview = toPreviewCard(draft, MEMBER, { slug: "ana-ruiz", avatarUrl: "https://foto.example/a.webp" });
 
     expect(preview.displayName).toBe("Ana");
@@ -67,7 +67,7 @@ describe("vista previa", () => {
 
   it("sin nombre de presentación usa el completo y deja fuera los enlaces que no validan", () => {
     const draft = {
-      ...toOwnDraft(CARD),
+      ...toOwnDraft(CARD, MEMBER),
       displayName: "  ",
       links: [{ id: "x", type: "website" as const, label: "Web", value: "http://inseguro", visible: true }],
     };
@@ -97,12 +97,13 @@ describe("llamadas a la API propia", () => {
   });
 
   it("PATCH /api/me envía solo los campos permitidos", async () => {
-    await saveOwnCard("token", toOwnDraft(CARD));
+    await saveOwnCard("token", { ...toOwnDraft(CARD, MEMBER), position: "  Mentora  " }, MEMBER.position);
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
 
     expect(url).toBe("/api/me");
     expect(init.method).toBe("PATCH");
     expect(Object.keys(JSON.parse(String(init.body))).sort()).toEqual([...OWNER_EDITABLE_FIELDS].sort());
+    expect(JSON.parse(String(init.body)).position).toBe("Mentora");
   });
 
   it("subir la foto envía multipart con el campo file, sin Content-Type JSON", async () => {

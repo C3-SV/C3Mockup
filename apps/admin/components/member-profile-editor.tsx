@@ -73,8 +73,8 @@ export function MemberProfileEditor({
   const { getToken } = useAdminData();
   const groupId = useId();
   const accentLabelId = useId();
-  const [committed, setCommitted] = useState<OwnCardDraft>(() => toOwnDraft(card));
-  const [draft, setDraft] = useState<OwnCardDraft>(() => toOwnDraft(card));
+  const [committed, setCommitted] = useState<OwnCardDraft>(() => toOwnDraft(card, member));
+  const [draft, setDraft] = useState<OwnCardDraft>(() => toOwnDraft(card, member));
   const [avatarUrl, setAvatarUrl] = useState(card.avatarUrl);
   const [localPhoto, setLocalPhoto] = useState<string | null>(null);
   const [showLinkErrors, setShowLinkErrors] = useState(false);
@@ -116,7 +116,7 @@ export function MemberProfileEditor({
     setSaving(true);
     setStatus({ kind: "idle", text: "" });
     try {
-      await saveOwnCard(await getToken(), sent);
+      await saveOwnCard(await getToken(), sent, committed.position);
       setCommitted(sent);
       setStatus({ kind: "saved", text: "Guardado correctamente" });
     } catch (caught) {
@@ -150,17 +150,21 @@ export function MemberProfileEditor({
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-start">
       <div className="grid min-w-0 gap-6">
         <Section title="Información personal">
-          <dl className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1">
-              <dt className="text-xs font-semibold uppercase tracking-wide text-muted">Cargo</dt>
-              <dd className="text-sm text-ink">{member.position}</dd>
-            </div>
-            <div className="space-y-1">
-              <dt className="text-xs font-semibold uppercase tracking-wide text-muted">Área</dt>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Cargo">
+              <Input
+                maxLength={MAX_NAME}
+                className="h-11"
+                value={draft.position}
+                onChange={(event) => edit({ position: event.target.value })}
+              />
+            </Field>
+            <dl className="space-y-1">
+              <dt className="text-sm font-medium text-ink">Área</dt>
               <dd className="text-sm text-ink">{member.department}</dd>
-            </div>
-          </dl>
-          <p className="text-xs text-muted">Los gestiona C3</p>
+              <dd className="text-xs text-muted">C3 gestiona el área</dd>
+            </dl>
+          </div>
 
           <Field label="Nombre de presentación" hint={`${draft.displayName.length} de ${MAX_NAME} caracteres`}>
             <Input

@@ -65,14 +65,22 @@ const previewLinkNames = () =>
 const lastPatchBody = () => JSON.parse(String((fetchMock.mock.calls.at(-1) as [string, RequestInit])[1].body));
 
 describe("información personal", () => {
-  it("cargo y área son de solo lectura y los gestiona C3", () => {
+  it("permite editar el cargo y lo muestra en la vista previa, con el área de solo lectura", async () => {
     renderEditor();
 
     const section = screen.getByRole("region", { name: "Información personal" });
-    expect(within(section).getByText("Coordinadora")).toBeInTheDocument();
+    const position = within(section).getByRole("textbox", { name: "Cargo" });
+    expect(position).toHaveValue("Coordinadora");
     expect(within(section).getByText("Compite")).toBeInTheDocument();
-    expect(within(section).getByText("Los gestiona C3")).toBeInTheDocument();
-    expect(screen.queryByLabelText("Cargo")).not.toBeInTheDocument();
+    expect(within(section).queryByRole("textbox", { name: "Área" })).not.toBeInTheDocument();
+
+    fireEvent.change(position, { target: { value: "Líder técnica" } });
+    expect(within(preview()).getByText("Líder técnica · Compite")).toBeInTheDocument();
+    fireEvent.click(saveButton());
+
+    expect(await screen.findByText("Guardado correctamente")).toBeInTheDocument();
+    expect(lastPatchBody()).toHaveProperty("position", "Líder técnica");
+    expect(lastPatchBody()).not.toHaveProperty("department");
   });
 
   it("editar el nombre actualiza la vista previa sin llamar al servidor", () => {
@@ -230,7 +238,7 @@ describe("guardado", () => {
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(url).toBe("/api/me");
     expect(init.method).toBe("PATCH");
-    expect(Object.keys(lastPatchBody()).sort()).toEqual([...OWNER_EDITABLE_FIELDS].sort());
+    expect(Object.keys(lastPatchBody()).sort()).toEqual(OWNER_EDITABLE_FIELDS.filter((field) => field !== "position").sort());
     expect(lastPatchBody().headline).toBe("Nuevo titular");
   });
 
