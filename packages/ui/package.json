@@ -4,9 +4,6 @@
   "version": "0.0.0",
   "exports": {
     ".": "./src/index.ts",
-    "./button": "./src/button.tsx",
-    "./badge": "./src/badge.tsx",
-    "./card": "./src/card.tsx",
     "./directory": "./src/directory/index.ts",
     "./directory.css": "./src/directory/directory.css",
     "./utils": "./src/utils.ts"
@@ -16,12 +13,10 @@
   },
   "peerDependencies": {
     "next": "16.2.5",
-    "react": "19.2.4",
-    "react-dom": "19.2.4"
+    "react": "19.2.4"
   },
   "devDependencies": {
-    "@types/node": "^20",
-    "@types/react": "^19",
-    "@types/react-dom": "^19"
+    "@types/node": "^22",
+    "@types/react": "^19"
   }
 }

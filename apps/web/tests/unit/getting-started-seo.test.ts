@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import sitemap from "@/app/sitemap";
-import { headerNavigation, mainNavigation, publicRoutes } from "@/lib/content";
+import { publicRoutes } from "@/lib/content";
+import { headerNavigation, mainNavigation } from "@/lib/navigation";
 import { siteConfig } from "@/lib/site";
 import { getBreadcrumbJsonLd, getSiteNavigationJsonLd, getWebPageJsonLd } from "@/lib/structured-data";
 

@@ -119,6 +119,10 @@ export class EventPageValidationError extends Error {
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const CONTROL_OR_SPACE = /[\s\u0000-\u001f\u007f]/;
 
+export function isValidEventPageSlug(value: string): boolean {
+  return value.length >= EVENT_PAGE_LIMITS.slugMin && value.length <= EVENT_PAGE_LIMITS.slugMax && SLUG_PATTERN.test(value);
+}
+
 const length = (value: string) => Array.from(value).length;
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -513,11 +517,7 @@ function normalizePage(input: unknown, errors: EventPageErrors): EventPage | und
   const rawSlug = typeof input.slug === "string" ? input.slug.trim() : undefined;
   if (rawSlug === undefined) {
     errors.slug = "El slug es obligatorio.";
-  } else if (
-    length(rawSlug) < EVENT_PAGE_LIMITS.slugMin ||
-    length(rawSlug) > EVENT_PAGE_LIMITS.slugMax ||
-    !SLUG_PATTERN.test(rawSlug)
-  ) {
+  } else if (!isValidEventPageSlug(rawSlug)) {
     errors.slug = `Usa de ${EVENT_PAGE_LIMITS.slugMin} a ${EVENT_PAGE_LIMITS.slugMax} caracteres: minúsculas sin acentos, números y guiones.`;
   }
 

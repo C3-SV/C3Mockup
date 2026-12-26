@@ -3,16 +3,10 @@
   "private": true,
   "version": "0.0.0",
   "exports": {
-    ".": "./src/index.ts",
-    "./events": "./src/events.ts"
+    ".": "./src/index.ts"
   },
   "scripts": {
     "test": "vitest run"
-  },
-  "peerDependencies": {
-    "next": "16.2.5",
-    "react": "19.2.4",
-    "react-dom": "19.2.4"
   },
   "devDependencies": {
     "vitest": "^5.1.0"

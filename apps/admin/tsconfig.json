@@ -2,6 +2,7 @@
   "extends": "../../packages/config/tsconfig/base.json",
   "compilerOptions": {
     "baseUrl": ".",
+    "typeRoots": ["./node_modules/@types"],
     "paths": {
       "@/*": ["./*"],
       "@c3/ui": ["../../packages/ui/src/index.ts"],

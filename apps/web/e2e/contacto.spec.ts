@@ -56,7 +56,9 @@ test("/contacto: los campos se recorren con Tab, el honeypot queda fuera y el fo
   await page.keyboard.press("Tab");
   await expect(page.getByLabel("Mensaje", { exact: true })).toBeFocused();
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("link", { name: "aviso de privacidad, versión 0.2" })).toBeFocused();
+  const privacyNotice = page.getByRole("link", { name: /^aviso de privacidad/ });
+  await expect(privacyNotice).toHaveAttribute("href", "/privacidad");
+  await expect(privacyNotice).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "Enviar mensaje" })).toBeFocused();
 

@@ -37,7 +37,7 @@ export function validateDirectoryFooterInput(input: unknown): DirectoryFooterRes
   const data = input as Record<string, unknown>;
   const text = readText(data.text, MAX_FOOTER_TEXT, true);
   const ctaLabel = readText(data.ctaLabel, MAX_FOOTER_CTA_LABEL, true);
-  const ctaUrl = readCtaUrl(data.ctaUrl);
+  const ctaUrl = normalizeDirectoryFooterCtaUrl(data.ctaUrl);
 
   const errors: string[] = [];
   if (text === null) errors.push(`Texto: obligatorio, máximo ${MAX_FOOTER_TEXT} caracteres.`);
@@ -50,8 +50,8 @@ export function validateDirectoryFooterInput(input: unknown): DirectoryFooterRes
   return { ok: true, footer: { text, ctaLabel, ctaUrl } };
 }
 
-/** https absoluta en c3.com.sv o un subdominio, sin puerto explícito ni credenciales. */
-function readCtaUrl(value: unknown): string | null {
+/** HTTPS en c3.com.sv o un subdominio, sin credenciales y en el puerto HTTPS estándar. */
+export function normalizeDirectoryFooterCtaUrl(value: unknown): string | null {
   const href = normalizeHttpsUrl(value);
   if (href === null) {
     return null;

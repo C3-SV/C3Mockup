@@ -5,10 +5,10 @@ import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { BrandMark } from "@/components/brand/BrandMark";
 import { Button } from "@/components/ui/Button";
-import { ecosystemNavigation, headerNavigation } from "@/lib/content";
+import { ecosystemNavigation, headerNavigation } from "@/lib/navigation";
 
 /**
- * Cabecera publica (DS §7.1). Mismos enlaces y textos que el sitio actual (lib/content):
+ * Cabecera publica (DS §7.1). Mismos enlaces y textos que el sitio actual (lib/navigation):
  * Qué es C3, Ecosistema (Compite, Crea, Conecta), Eventos, FAQ y Contacto. El logo lleva al inicio.
  * Contacto pasa a ser la accion primaria del DS, no un enlace mas de la lista.
  */
@@ -65,7 +65,7 @@ export default function SiteHeader() {
     <header className="c3-site-header">
       <div className="c3-frame c3-site-header__row">
         <Link href="/" aria-label="Ir al inicio" className="c3-site-brand inline-flex items-center" onClick={closeMenus}>
-          <BrandMark variant="header" alt="Logo principal de C3" imageClassName="h-[30px] w-auto" priority />
+          <BrandMark variant="header" alt="Logo principal de C3" imageClassName="h-[30px] w-auto" preload />
         </Link>
 
         <nav className="c3-site-nav" aria-label="Principal">

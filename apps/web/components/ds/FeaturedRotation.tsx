@@ -149,7 +149,7 @@ export function FeaturedRotation({ items, intervalMs = ROTATION_INTERVAL_MS }: {
                   fill
                   sizes="(min-width: 900px) 1040px, 100vw"
                   unoptimized
-                  priority={position === 0}
+                  preload={position === 0}
                   className="c3-exp__cover"
                 />
               ) : (

@@ -8,9 +8,6 @@ export const consultationOptions = [
   "Consulta general",
 ] as const;
 
-export const CONTACT_FORM_RECIPIENT_EMAIL = "competitivecodingclub.sv@gmail.com";
-export const CONTACT_FORM_SOURCE = "c3.com.sv/contacto";
-
 export type ConsultationOption = (typeof consultationOptions)[number];
 
 export type ContactFormValues = {
@@ -122,24 +119,6 @@ export function escapeHtml(value: string) {
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#39;");
-}
-
-export function buildContactEmailText(data: Omit<CleanContactSubmission, "honeypot">): string {
-  const lines = [
-    "Nuevo mensaje desde c3.com.sv/contacto",
-    "",
-    `Nombre completo: ${data.fullName}`,
-    `Correo electrónico: ${data.email}`,
-    data.organization ? `Institución / organización: ${data.organization}` : null,
-    `Tipo de consulta: ${data.consultationType}`,
-    "",
-    "Mensaje:",
-    data.message,
-    "",
-    "Source: c3.com.sv/contacto",
-  ].filter(Boolean);
-
-  return lines.join("\n");
 }
 
 export function buildContactEmailHtml(data: Omit<CleanContactSubmission, "honeypot">): string {

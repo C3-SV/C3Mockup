@@ -68,7 +68,7 @@ export default function LinePageTemplate({ line, events }: LinePageTemplateProps
                   alt={`Logo de ${visual.name}`}
                   width={visual.logo.width}
                   height={visual.logo.height}
-                  priority
+                preload
                   sizes="(min-width: 900px) 176px, 40vw"
                 />
               </div>

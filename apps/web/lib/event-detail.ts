@@ -1,22 +1,19 @@
 // Solo servidor: la protección viene de "@/lib/events" (import "server-only"), de donde sale el acceso a Firestore.
 import { cache } from "react";
-import type { Firestore } from "firebase-admin/firestore";
-import type { EventItem } from "@c3/config";
+import type { DocumentSnapshot } from "firebase-admin/firestore";
+import { isValidEventPageSlug, type EventItem } from "@c3/config";
 import { getAdminFirestore } from "@/lib/events";
 import { parseEventDocument } from "@/lib/events-parse";
 
 const EVENTS_COLLECTION = "events";
 const SLUG_RESERVATIONS_COLLECTION = "eventPageSlugs";
-
-/** Misma forma que el contrato de la spec §4: minúsculas ASCII, números y guiones, 3–120 caracteres. */
-const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const RESERVATION_BATCH_SIZE = 500;
 
 /**
  * Id del evento al que pertenece el slug según su reserva, o null si no hay reserva activa (inexistente, retirada
  * o con datos inválidos). La reserva es lo que hace pública una ficha (spec §4).
  */
-async function readActiveReservation(db: Firestore, slug: string): Promise<string | null> {
-  const reservation = await db.collection(SLUG_RESERVATIONS_COLLECTION).doc(slug).get();
+function activeReservationEventId(reservation: DocumentSnapshot): string | null {
   if (!reservation.exists) {
     return null;
   }
@@ -43,13 +40,14 @@ async function readActiveReservation(db: Firestore, slug: string): Promise<strin
  * no disfrazarse de 404 ni de otro evento. La memoria publicada no se vuelve a validar contra el reloj (R13).
  */
 async function readPublicEventBySlug(slug: string): Promise<EventItem | null> {
-  if (slug.length < 3 || slug.length > 120 || !SLUG_PATTERN.test(slug)) {
+  if (!isValidEventPageSlug(slug)) {
     return null;
   }
 
   const db = getAdminFirestore();
 
-  const eventId = await readActiveReservation(db, slug);
+  const reservation = await db.collection(SLUG_RESERVATIONS_COLLECTION).doc(slug).get();
+  const eventId = activeReservationEventId(reservation);
   if (!eventId) {
     return null;
   }
@@ -85,19 +83,23 @@ export async function getPublishedEventPages(): Promise<EventItem[]> {
   const db = getAdminFirestore();
   const snapshot = await db.collection(EVENTS_COLLECTION).get();
 
-  const candidates = snapshot.docs
-    .map((doc) => ({ docId: doc.id, event: parseEventDocument(doc.id, doc.data() as Record<string, unknown>) }))
-    .filter((entry): entry is { docId: string; event: EventItem } => Boolean(entry.event?.page));
+  const candidates = snapshot.docs.flatMap((doc) => {
+    const event = parseEventDocument(doc.id, doc.data() as Record<string, unknown>);
+    const slug = event?.page?.slug;
+    return event && slug && isValidEventPageSlug(slug) ? [{ docId: doc.id, event, slug }] : [];
+  });
+  if (candidates.length === 0) return [];
 
-  const checked = await Promise.all(
-    candidates.map(async ({ docId, event }) => {
-      const slug = event.page?.slug ?? "";
-      if (!SLUG_PATTERN.test(slug) || slug.length < 3 || slug.length > 120) {
-        return null;
-      }
-      return (await readActiveReservation(db, slug)) === docId ? event : null;
-    }),
-  );
+  const collection = db.collection(SLUG_RESERVATIONS_COLLECTION);
+  const slugs = [...new Set(candidates.map(({ slug }) => slug))];
+  const activeReservations = new Map<string, string | null>();
+  // Agrupa las lecturas por solicitud sin depender del orden de respuesta de Firestore.
+  for (let i = 0; i < slugs.length; i += RESERVATION_BATCH_SIZE) {
+    const refs = slugs.slice(i, i + RESERVATION_BATCH_SIZE).map((slug) => collection.doc(slug));
+    for (const reservation of await db.getAll(...refs)) {
+      activeReservations.set(reservation.id, activeReservationEventId(reservation));
+    }
+  }
 
-  return checked.filter((event): event is EventItem => event !== null);
+  return candidates.filter(({ slug, docId }) => activeReservations.get(slug) === docId).map(({ event }) => event);
 }

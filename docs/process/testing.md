@@ -13,7 +13,7 @@ Decisión: [ADR-0004](../decisions/0004-calidad-vitest-playwright-gha.md). Las h
 | Accesibilidad | `@axe-core/playwright` | Cero violaciones `serious` o `critical` por página y viewport | `apps/web/e2e/a11y.spec.ts` |
 | Movimiento | Playwright (`reducedMotion: 'reduce'`) | Órbita sin animación | `apps/web/e2e/motion.spec.ts` |
 | Contenido | Vitest | Sin emojis, sin voseo, sin precios, sin la palabra DEMO, sin «challenge» | `apps/web/tests/content/` |
-| Visual (opcional, fase final) | Playwright screenshots | Línea base por página y viewport, para el comparativo antes/después del DS §15.5 | `apps/web/e2e/__screenshots__/` |
+| Visual | Playwright screenshots | Capturas por página y viewport para comparar antes y después | `apps/web/test-results/capturas/` (se puede cambiar con `CAPTURAS_DIR`) |
 
 ## Reglas
 

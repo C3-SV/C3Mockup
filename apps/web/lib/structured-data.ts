@@ -119,23 +119,6 @@ export function getItemListJsonLd(
   };
 }
 
-export function createFaqJsonLd(
-  items: ReadonlyArray<{ question: string; answer: string }> = faqItems,
-) {
-  return {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    mainEntity: items.map((item) => ({
-      "@type": "Question",
-      name: item.question,
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: item.answer,
-      },
-    })),
-  };
-}
-
 export function getFaqPageJsonLd(path: string, title: string, description: string) {
   return {
     ...getWebPageJsonLd({ path, title, description, type: "FAQPage" }),

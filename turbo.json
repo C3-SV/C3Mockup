@@ -10,8 +10,11 @@
       "dependsOn": [
         "^build"
       ],
+      "inputs": ["$TURBO_DEFAULT$", ".env", ".env.local", ".env.production", ".env.production.local"],
+      "env": ["FIREBASE_PROJECT_ID", "FIREBASE_CLIENT_EMAIL", "FIREBASE_PRIVATE_KEY"],
       "outputs": [
         ".next/**",
+        "!.next/cache/**",
         "dist/**"
       ]
     },
@@ -39,6 +42,18 @@
     "test:e2e": {
       "dependsOn": [
         "build"
+      ],
+      "cache": false,
+      "passThroughEnv": [
+        "BREVO_API_KEY",
+        "CAPTURAS_DIR",
+        "CAPTURE_CONTENT",
+        "E2E_FIRESTORE_TEST_PROJECT",
+        "FIREBASE_CLIENT_EMAIL",
+        "FIREBASE_PRIVATE_KEY",
+        "FIREBASE_PROJECT_ID",
+        "FIRESTORE_EMULATOR_HOST",
+        "PLAYWRIGHT_REDUCED_MOTION"
       ],
       "outputs": []
     }
