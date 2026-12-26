@@ -36,6 +36,8 @@ El detalle por archivo está en el spec y el plan:
 
 ## Documentos de este directorio
 
+- [`inventario-figma.md`](inventario-figma.md): componentes, tokens y contratos en ejecución para preparar Figma.
+
 - [`pendientes.md`](pendientes.md): los 16 asuntos abiertos del DS, con la postura que adopta este repo.
 - [`porting-map.md`](porting-map.md): qué componente de referencia va a qué archivo, y qué CSS extraer.
 - [`gap-analysis.md`](gap-analysis.md): brechas entre `apps/web` actual y el DS, por área.
