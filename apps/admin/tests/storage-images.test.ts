@@ -12,9 +12,6 @@ import { processImage } from "@/lib/storage/images";
 const KIB = 1024;
 const MAX_OUTPUT_BYTES = 250 * KIB;
 
-/** Lo que el repo declara de Buffer (types/node es un stub mínimo); en ejecución es un Buffer completo de Node. */
-type NodeBuffer = { indexOf(value: Uint8Array): number; writeUInt16LE(value: number, offset: number): number };
-
 async function solid(width: number, height: number, format: "jpeg" | "png" | "webp" = "jpeg") {
   return sharp({ create: { width, height, channels: 3, background: { r: 200, g: 80, b: 40 } } })[format]().toBuffer();
 }
@@ -30,10 +27,9 @@ async function noisy(sigma: number, side = 1000) {
 
 /** Cambia el valor de Orientation (EXIF) de un JPEG con EXIF. sharp no admite escribir un valor distinto de 1. */
 function withOrientation(jpeg: Buffer, value: number): Buffer {
-  const node = jpeg as unknown as NodeBuffer;
-  const at = node.indexOf(Uint8Array.from([0x12, 0x01, 0x03, 0x00, 0x01, 0x00, 0x00, 0x00]));
+  const at = jpeg.indexOf(Uint8Array.from([0x12, 0x01, 0x03, 0x00, 0x01, 0x00, 0x00, 0x00]));
   if (at < 0) throw new Error("La imagen de prueba no tiene la etiqueta Orientation.");
-  node.writeUInt16LE(value, at + 8);
+  jpeg.writeUInt16LE(value, at + 8);
   return jpeg;
 }
 

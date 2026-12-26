@@ -89,7 +89,7 @@ Una tarea no está hecha hasta que, con salida real pegada o enlazada en el PR:
 ## 6. Comandos
 
 ```bash
-pnpm install              # dependencias (pnpm 11, Node 20.9+; CI usa Node 22)
+pnpm install              # dependencias (pnpm 11, Node 22 LTS, desde 22.22.2)
 pnpm dev:web              # sitio público
 pnpm dev:admin            # panel interno
 pnpm lint && pnpm typecheck && pnpm build

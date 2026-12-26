@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { headerNavigation, mainNavigation } from "./content";
+import { headerNavigation, mainNavigation } from "./navigation";
 
 describe("navegación · nombre de /que-es-c3", () => {
   it("el enlace se llama «Quiénes somos» y conserva su destino", () => {

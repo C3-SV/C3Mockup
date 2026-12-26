@@ -13,7 +13,6 @@ export const EL_SALVADOR_UTC_OFFSET_HOURS = -6;
 
 const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const HOUR_MS = 3_600_000;
-const DAY_MS = 24 * HOUR_MS;
 
 /** Día civil AAAA-MM-DD, o undefined si falta, no tiene ese formato o no existe (p. ej. 2026-02-30). */
 export function readCivilDay(value: string | undefined | null): string | undefined {
@@ -64,15 +63,4 @@ export function isEventCurrentOrUpcoming(
   }
   const today = elSalvadorDay(now);
   return today === undefined ? true : last >= today;
-}
-
-/** Instante en que el evento deja de contar como vigente (medianoche de El Salvador al terminar su último día). */
-export function eventCutoffMs(event: { eventDate?: string; eventDateEnd?: string }): number | null {
-  const last = eventLastDay(event);
-  if (!last) {
-    return null;
-  }
-  const [year, month, day] = last.split("-").map(Number);
-  // 00:00 de El Salvador del día siguiente = 06:00 UTC de ese día.
-  return Date.UTC(year, month - 1, day) + DAY_MS - EL_SALVADOR_UTC_OFFSET_HOURS * HOUR_MS;
 }

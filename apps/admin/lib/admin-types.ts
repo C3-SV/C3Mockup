@@ -74,9 +74,6 @@ export type AdminUserUpdateInput = { role?: Role; status?: UserStatus; displayNa
 /** Fila de GET /api/members. Sin UID: `linked` dice si la cuenta ya entró alguna vez. Tipo del repositorio. */
 export type { MemberListItem as AdminMemberListItem } from "./members-repository";
 
-/** Tarjeta completa del detalle: lo público más su estado de publicación. Los enlaces están como se guardaron (href). */
-export type { StoredMemberCard as AdminMemberCard } from "./members-repository";
-
 /** Detalle de GET y de las respuestas de alta y edición en /api/members. Tipo del repositorio. */
 export type { MemberDetail as AdminMemberDetail } from "./members-repository";
 

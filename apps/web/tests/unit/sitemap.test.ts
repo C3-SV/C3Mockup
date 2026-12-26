@@ -10,7 +10,9 @@ const store = vi.hoisted(() => ({
   reservations: new Map<string, unknown>(),
   events: new Map<string, unknown>(),
   failEvents: false,
+  failReservations: false,
   notConfigured: false,
+  batchSlugs: [] as string[][],
 }));
 
 vi.mock("@/lib/events", () => {
@@ -22,18 +24,24 @@ vi.mock("@/lib/events", () => {
     getAdminFirestore: () => {
       if (store.notConfigured) throw new FirebaseNotConfiguredError("Firebase service account is not configured.");
       return {
-    collection: (name: string) => ({
-      get: async () => {
-        if (store.failEvents) throw new Error("Firestore no disponible");
-        return { docs: [...store.events].map(([id, data]) => ({ id, data: () => data })) };
-      },
-      doc: (id: string) => ({
-        get: async () => {
-          const data = (name === "eventPageSlugs" ? store.reservations : store.events).get(id);
-          return { exists: data !== undefined, id, data: () => data };
+        collection: (name: string) => ({
+          get: async () => {
+            if (store.failEvents) throw new Error("Firestore no disponible");
+            return { docs: [...store.events].map(([id, data]) => ({ id, data: () => data })) };
+          },
+          doc: (id: string) => ({
+            id,
+            get: async () => {
+              const data = (name === "eventPageSlugs" ? store.reservations : store.events).get(id);
+              return { exists: data !== undefined, id, data: () => data };
+            },
+          }),
+        }),
+        getAll: async (...refs: { id: string; get: () => Promise<unknown> }[]) => {
+          store.batchSlugs.push(refs.map((ref) => ref.id));
+          if (store.failReservations) throw new Error("Reservas no disponibles");
+          return Promise.all(refs.reverse().map((ref) => ref.get()));
         },
-      }),
-    }),
       };
     },
   };
@@ -72,7 +80,9 @@ beforeEach(() => {
   store.reservations.clear();
   store.events.clear();
   store.failEvents = false;
+  store.failReservations = false;
   store.notConfigured = false;
+  store.batchSlugs.length = 0;
 });
 
 describe("getPublishedEventPages", () => {
@@ -100,6 +110,24 @@ describe("getPublishedEventPages", () => {
   it("un fallo de Firestore se propaga: no hay respaldo a defaultEvents", async () => {
     store.failEvents = true;
     await expect(getPublishedEventPages()).rejects.toThrow("Firestore no disponible");
+  });
+
+  it("lee solo las reservas candidatas en una llamada y conserva el orden de los eventos", async () => {
+    publish("copa-2026", "e1");
+    publish("hackathon-2025", "e2");
+    publish("borrador-2026", "e3", {}, { publication: "draft" });
+
+    const pages = await getPublishedEventPages();
+
+    expect(store.batchSlugs).toEqual([["copa-2026", "hackathon-2025"]]);
+    expect(pages.map((event) => event.page?.slug)).toEqual(["copa-2026", "hackathon-2025"]);
+  });
+
+  it("un fallo al leer las reservas también se propaga", async () => {
+    publish("copa-2026", "e1");
+    store.failReservations = true;
+
+    await expect(getPublishedEventPages()).rejects.toThrow("Reservas no disponibles");
   });
 });
 

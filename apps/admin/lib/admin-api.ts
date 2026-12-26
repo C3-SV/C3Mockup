@@ -171,27 +171,3 @@ export async function fetchAdminEvent(token: string, eventId: string) {
     token,
   );
 }
-
-export async function createAdminEvent(token: string, payload: unknown) {
-  return fetchAdminApi<{ ok: true; event: AdminEventRecord; revalidation?: SiteRevalidationStatus }>("/api/events", token, {
-    method: "POST",
-    body: JSON.stringify(payload),
-  });
-}
-
-export async function updateAdminEvent(token: string, eventId: string, payload: unknown) {
-  return fetchAdminApi<{ ok: true; event: AdminEventRecord; revalidation?: SiteRevalidationStatus }>(
-    `/api/events/${encodeURIComponent(eventId)}`,
-    token,
-    {
-      method: "PATCH",
-      body: JSON.stringify(payload),
-    },
-  );
-}
-
-export async function deleteAdminEvent(token: string, eventId: string) {
-  return fetchAdminApi<{ ok: true; revalidation?: SiteRevalidationStatus }>(`/api/events/${encodeURIComponent(eventId)}`, token, {
-    method: "DELETE",
-  });
-}

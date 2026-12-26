@@ -2,15 +2,15 @@
 
 ## CI (GitHub Actions)
 
-Archivo: [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml). Corre en cada PR y en cada push a `main`.
+Archivo: [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml). Corre en cada PR y en cada push a `main` o `dev`.
 
 | Job | Comandos | Estado |
 | --- | --- | --- |
-| `quality` | `pnpm install --frozen-lockfile` → `lint` → `typecheck` → `build` | Activo. **Hoy `lint` falla** (1 error en `components/ui/Button.tsx`); la Tarea 0.1 del plan lo corrige, y hasta entonces el job saldrá en rojo |
-| `test` | `pnpm test` | Activo desde la Fase 0 |
-| `e2e` | `playwright install --with-deps chromium` → `pnpm test:e2e` | Activo desde la Fase 0 |
+| `quality` | `pnpm install --frozen-lockfile` → `lint` → `typecheck` → `build` | Ambas aplicaciones |
+| `test` | `pnpm test` | Web, Admin y `@c3/config` |
+| `e2e` | `playwright install --with-deps chromium` → `pnpm build:web` → `pnpm --filter @c3/web test:e2e` | Web a 390 y 1280 px, con axe |
 
-- Node 22, pnpm según `packageManager`, caché de pnpm y de Turborepo.
+- Node 22 LTS y pnpm según `packageManager`. Los builds de Turbo incluyen los archivos dotenv de producción y las variables de Firebase en la clave de caché. La caché interna de Next se queda fuera del artefacto de Turbo.
 - Cancelación de ejecuciones previas por rama (`concurrency`).
 - Permisos mínimos (`contents: read`).
 - Sin secretos en CI: las variables que necesita `next build` se sustituyen por valores de prueba (ver el workflow).
@@ -25,10 +25,6 @@ Archivo: [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml). Corre en 
 - El despliegue lo gestiona la integración Git de Vercel; CI no despliega. Así CI y CD no duplican el build.
 - Variables de entorno: solo en Vercel y en `.env.local` locales. Nunca versionadas.
 - Tras fusionar, verificar la URL de producción a 390 y 1280 px (checklist del DS §15.5).
-
-## Dependabot
-
-`.github/dependabot.yml` abre PRs semanales para npm/pnpm y Actions. Next, React y Tailwind se revisan a mano: Next 16 tiene cambios incompatibles (ver `AGENTS.md`).
 
 ## Responsabilidades pendientes del propietario del repo
 

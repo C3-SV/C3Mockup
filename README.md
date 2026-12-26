@@ -9,8 +9,8 @@ Monorepo Turborepo para C3 con dos apps independientes:
 
 ## Requisitos
 
-- Node.js 20.9+
-- `pnpm`
+- Node.js 22 LTS (22.22.2 o posterior en la rama 22, por jsdom).
+- `pnpm` en la versión indicada por `packageManager`.
 
 ## Desarrollo
 
@@ -66,8 +66,8 @@ pnpm build:admin
 
 ```bash
 pnpm lint && pnpm typecheck && pnpm build
-pnpm test        # Vitest (se crea en la Fase 0 del plan)
-pnpm test:e2e    # Playwright a 390 y 1280 px + axe (Fase 0)
+pnpm test        # Vitest
+pnpm test:e2e    # Playwright a 390 y 1280 px + axe
 ```
 
 CI en GitHub Actions (`.github/workflows/ci.yml`); despliegue por Vercel (preview por PR, producción desde `main`).

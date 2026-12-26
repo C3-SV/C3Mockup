@@ -30,6 +30,7 @@ vi.mock("firebase-admin/auth", async (importOriginal) => ({
 vi.mock("firebase-admin/firestore", () => ({
   getFirestore: () => ({
     collection: (path: string) => sdk.db.collection(path),
+    doc: (path: string) => sdk.db.doc(path),
     runTransaction: (...args: Parameters<FakeFirestore["runTransaction"]>) => sdk.db.runTransaction(...args),
   }),
 }));
@@ -217,6 +218,11 @@ describe("rutas", () => {
   it("/api/me devuelve la identidad del llamante; sin miembro vinculado (o sin su ficha), miembro y tarjeta son null", async () => {
     seedUser("miembro@c3.com.sv", { memberId: "m-1" });
     signIn("tok-m", "uid-m", "miembro@c3.com.sv", { name: "Miembro" });
+    sdk.db.put("siteSettings", "directoryFooter", {
+      text: "Pie sembrado.",
+      ctaLabel: "Ver eventos",
+      ctaUrl: "https://eventos.c3.com.sv/",
+    });
 
     const response = await meGET(request("/api/me", { token: "tok-m" }));
 
@@ -226,7 +232,7 @@ describe("rutas", () => {
       user: { email: "miembro@c3.com.sv", name: "Miembro", picture: "", role: "member", memberId: "m-1" },
       member: null,
       card: null,
-      footer: expect.objectContaining({ imageUrl: null }),
+      footer: { text: "Pie sembrado.", ctaLabel: "Ver eventos", ctaUrl: "https://eventos.c3.com.sv/", imageUrl: null },
     });
   });
 

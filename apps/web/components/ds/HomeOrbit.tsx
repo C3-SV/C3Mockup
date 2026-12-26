@@ -3,7 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { homeLines, type HomeLineKey } from "@/lib/content";
+import type { LineKey } from "@c3/config";
+import { homeLines } from "@/lib/content";
 
 /** Tiempo para pasar el puntero del punto a la burbuja sin que se cierre (DS §7.13). */
 const HIDE_DELAY_MS = 160;
@@ -14,7 +15,7 @@ const HIDE_DELAY_MS = 160;
  * y se cierra con Escape o al salir.
  */
 export function HomeOrbit() {
-  const [active, setActive] = useState<HomeLineKey | null>(null);
+  const [active, setActive] = useState<LineKey | null>(null);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const cancelHide = () => {
@@ -24,7 +25,7 @@ export function HomeOrbit() {
     }
   };
 
-  const show = (key: HomeLineKey) => {
+  const show = (key: LineKey) => {
     cancelHide();
     setActive(key);
   };
@@ -66,7 +67,14 @@ export function HomeOrbit() {
           <span className="c3-orbit__satellite c3-orbit__satellite--bottom c3-orbit__satellite--crea" />
         </span>
         <div className="c3-orbit__mark">
-          <Image src="/brand/c3/c3-symbol.png" alt="" width={520} height={540} priority />
+          <Image
+            src="/brand/c3/c3-symbol.png"
+            alt=""
+            width={520}
+            height={540}
+            sizes="(max-width: 900px) 173px, 221px"
+            preload
+          />
           {homeLines.map((item) => (
             <button
               key={item.key}

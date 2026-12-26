@@ -2,7 +2,7 @@ import Link from "next/link";
 import { FaInstagram, FaLinkedinIn } from "react-icons/fa";
 import { FaTiktok } from "react-icons/fa6";
 import { BrandMark } from "@/components/brand/BrandMark";
-import { ecosystemNavigation, legalNavigation, mainNavigation } from "@/lib/content";
+import { ecosystemNavigation, legalNavigation, mainNavigation } from "@/lib/navigation";
 import { siteConfig } from "@/lib/site";
 
 /**

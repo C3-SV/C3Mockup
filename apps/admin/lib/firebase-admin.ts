@@ -18,7 +18,6 @@ import {
   listStoredAdminEvents,
   toErrorBody,
   updateEventFromPayload,
-  upsertEventsWithPages,
 } from "./event-page-repository";
 import {
   createMember,
@@ -206,10 +205,6 @@ export async function updateAdminEvent(id: string, input: unknown) {
 
 export async function deleteAdminEvent(id: string) {
   await deleteEventWithPage(getAdminFirestore(), id);
-}
-
-export async function upsertAdminEvents(events: AdminEventRecord[]) {
-  return upsertEventsWithPages(getAdminFirestore(), events);
 }
 
 export async function listAdminUsers(): Promise<PublicUser[]> {

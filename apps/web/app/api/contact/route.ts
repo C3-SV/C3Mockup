@@ -2,12 +2,12 @@ import { NextResponse } from "next/server";
 import {
   buildContactEmailHtml,
   CONTACT_FORM_GENERIC_ERROR_MESSAGE,
-  CONTACT_FORM_RECIPIENT_EMAIL,
   CONTACT_FORM_SUCCESS_MESSAGE,
   normalizeContactSubmission,
   validateContactSubmission,
 } from "@/lib/contact-form";
 import { sendBrevoTransactionalEmail } from "@/lib/brevo";
+import { siteConfig } from "@/lib/site";
 
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
@@ -42,7 +42,7 @@ export async function POST(request: Request) {
     await sendBrevoTransactionalEmail({
       to: [
         {
-          email: CONTACT_FORM_RECIPIENT_EMAIL,
+          email: siteConfig.contact.email,
           name: "C3 / Competitive Coding Club",
         },
       ],

@@ -4,7 +4,6 @@ packages:
 
 allowBuilds:
   '@firebase/util': false
-  "@tsparticles/engine": true
   esbuild: true
   protobufjs: false
   sharp: true

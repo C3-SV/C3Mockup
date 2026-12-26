@@ -1,8 +1,8 @@
 import {
   buildAdminEventRecord,
   scheduleComparator,
-  EVENT_PAGE_LIMITS,
   EventPageValidationError,
+  isValidEventPageSlug,
   omitUndefinedDeep,
   parseEventPage,
   validateEventPage,
@@ -120,17 +120,8 @@ type SaveContext = {
   claims: Map<string, string>;
 };
 
-/** Patrón de la spec §4 (el mismo que valida event-page.ts). Solo ASCII: length cuenta caracteres. */
-const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
-
-function isReservableSlug(value: string) {
-  return (
-    value.length >= EVENT_PAGE_LIMITS.slugMin && value.length <= EVENT_PAGE_LIMITS.slugMax && SLUG_PATTERN.test(value)
-  );
-}
 
 function resolveNow(options?: RepositoryOptions) {
   return options?.now ?? new Date().toISOString();
@@ -285,7 +276,7 @@ async function planSave(
 
     // 2b. Reserva de la ficha conservada, sin bloquear el guardado: si falta, se crea; si ya existe (propia,
     // retirada o ajena por datos inconsistentes) no se toca. Un slug inválido nunca se usa como id de reserva.
-    if (storedSlug !== undefined && isReservableSlug(storedSlug) && !context.claims.has(storedSlug)) {
+    if (storedSlug !== undefined && isValidEventPageSlug(storedSlug) && !context.claims.has(storedSlug)) {
       const reservationRef = db.collection(EVENT_PAGE_SLUGS_COLLECTION).doc(storedSlug);
       const reservation = readReservation(await tx.get(reservationRef));
       if (reservation === undefined) {
@@ -477,7 +468,7 @@ export async function deleteEventWithPage(db: EventStore, id: string): Promise<v
 
     const data = snapshot.data();
     const slug = storedPageSlug(isRecord(data) ? data : undefined);
-    if (slug !== undefined && isReservableSlug(slug)) {
+    if (slug !== undefined && isValidEventPageSlug(slug)) {
       const reservationRef = db.collection(EVENT_PAGE_SLUGS_COLLECTION).doc(slug);
       const reservation = readReservation(await tx.get(reservationRef));
       // Una reserva de otro evento no se toca: solo se retira la propia (o se crea retirada si faltaba).

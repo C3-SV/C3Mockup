@@ -35,15 +35,6 @@ export const statusTone: Partial<Record<EventStatus, BadgeTone>> = {
   "Apoyo institucional": "brand",
 };
 
-function parseEventDate(value?: string) {
-  if (!value) {
-    return null;
-  }
-
-  const parsed = new Date(`${value}T00:00:00Z`);
-  return Number.isNaN(parsed.getTime()) ? null : parsed;
-}
-
 /** Vigencia con la regla única de @c3/config (hasta las 24:00 de El Salvador del último día). */
 export function getSortedUpcomingEvents<T extends EventItem>(events: ReadonlyArray<T>, now: Date = new Date()): T[] {
   return [...events]
@@ -93,30 +84,4 @@ export function getStatusCounts(events: ReadonlyArray<EventItem>) {
 
 export function getEventScheduleLabel(event: Pick<EventItem, "eventDate" | "eventDateEnd">) {
   return formatEventSchedule(event as EventItem);
-}
-
-export function getCompactDateLabel(value?: string) {
-  const date = parseEventDate(value);
-
-  if (!date) {
-    return "";
-  }
-
-  return new Intl.DateTimeFormat("es-ES", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC", // fecha civil: sin zona, el día se desplaza en UTC−6
-  })
-    .format(date)
-    .replace(/\./g, "");
-}
-
-export function getEventSortKey(event: EventItem) {
-  const start = parseEventDate(event.eventDate);
-  return start?.getTime() ?? Number.POSITIVE_INFINITY;
-}
-
-export function getSortLabel(event: EventItem) {
-  return getEventScheduleLabel(event) || "Sin fecha";
 }

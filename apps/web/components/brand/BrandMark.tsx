@@ -8,10 +8,10 @@ import Image from "next/image";
  */
 export type BrandMarkVariant = "header" | "footer";
 
-const SOURCES: Record<BrandMarkVariant, { src: string; width: number; height: number }> = {
-  header: { src: "/brand/c3/c3-sim-azul.png", width: 2920, height: 1234 },
-  footer: { src: "/brand/logo-c3-blanco-monocromatico.png", width: 2652, height: 2744 },
-};
+const SOURCES = {
+  header: { src: "/brand/c3/c3-sim-azul.png", width: 2920, height: 1234, sizes: "71px" },
+  footer: { src: "/brand/logo-c3-blanco-monocromatico.png", width: 2652, height: 2744, sizes: "33px" },
+} as const;
 
 type BrandMarkProps = {
   variant: BrandMarkVariant;
@@ -19,20 +19,22 @@ type BrandMarkProps = {
   alt: string;
   /** Clases de utilidad para la imagen (la altura del pie la fija el DS con .c3-footer). */
   imageClassName?: string;
-  priority?: boolean;
+  sizes?: string;
+  preload?: boolean;
 };
 
-export function BrandMark({ variant, alt, imageClassName, priority }: BrandMarkProps) {
-  const { src, width, height } = SOURCES[variant];
+export function BrandMark({ variant, alt, imageClassName, sizes, preload }: BrandMarkProps) {
+  const source = SOURCES[variant];
   return (
     <span className="c3-brand-mark">
       <Image
-        src={src}
+        src={source.src}
         alt={alt}
-        width={width}
-        height={height}
+        width={source.width}
+        height={source.height}
+        sizes={sizes ?? source.sizes}
         className={imageClassName}
-        priority={priority}
+        preload={preload}
       />
     </span>
   );

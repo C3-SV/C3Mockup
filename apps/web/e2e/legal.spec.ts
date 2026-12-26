@@ -50,7 +50,9 @@ test.describe("documentos legales base 0.2", () => {
 
   test("el aviso de privacidad del formulario lleva al documento base", async ({ page }) => {
     await page.goto("/contacto");
-    await page.getByRole("link", { name: "aviso de privacidad, versión 0.3" }).click();
+    const privacyNotice = page.getByRole("link", { name: /^aviso de privacidad/ });
+    await expect(privacyNotice).toHaveAttribute("href", "/privacidad");
+    await privacyNotice.click();
 
     await expect(page).toHaveURL(/\/privacidad$/);
     await expect(page.getByRole("heading", { level: 1, name: "Privacidad" })).toBeVisible();
